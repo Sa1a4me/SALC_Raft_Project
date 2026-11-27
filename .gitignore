@@ -1,0 +1,46 @@
+# Maven build output
+target/
+
+# Raft local data and storage
+/data/
+/raft-data/
+/raft-storage/
+/RaftData/
+/raftData/
+**/raft-data/
+**/raft-storage/
+**/RaftData/
+
+# Local logs
+/logs/
+*.log
+
+# IDE files
+/.idea/
+*.iml
+*.iws
+*.ipr
+
+# Keep Maven wrapper binaries if the wrapper is added later
+!**/src/main/**target/
+!**/src/test/**target/
+
+.kotlin
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**build/
+!**/src/test/**build/
+/.vscode/
+.DS_Store
+

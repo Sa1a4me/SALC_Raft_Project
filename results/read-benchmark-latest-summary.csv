@@ -1,0 +1,3 @@
+mode,count,mean_ns,p50_ns,p95_ns,fallbacks,throughput_ops_s
+linearizable,200,1468562.5,1406000,2200500,0,680.9379920840959
+replica_guard,200,1428417.5,1349800,2297000,0,700.0754331279195
