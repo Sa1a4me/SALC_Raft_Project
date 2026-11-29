@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('check', 'full')]
+    [ValidateSet('check', 'kill-check', 'trace-check', 'phase1', 'phase2', 'stop')]
     [string]$Plan = 'check'
 )
 
@@ -11,9 +11,25 @@ $resultsRoot = Join-Path $projectRoot 'results\salc'
 if (-not (Test-Path -LiteralPath $resultsRoot)) {
     New-Item -ItemType Directory -Path $resultsRoot | Out-Null
 }
+if ($Plan -eq 'stop') {
+    $projectNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($containerId in (& $dockerPath ps -aq --filter 'label=com.docker.compose.project')) {
+        $name = (& $dockerPath inspect --format '{{ index .Config.Labels "com.docker.compose.project" }}' $containerId).Trim()
+        if ($name.StartsWith('salc4b',[StringComparison]::OrdinalIgnoreCase)) { [void]$projectNames.Add($name) }
+    }
+    if ($projectNames.Count -eq 0) { Write-Output 'No active Stage 4 experiment containers.'; exit 0 }
+    foreach ($name in $projectNames) {
+        & $dockerPath compose -p $name -f $composeFile down --remove-orphans
+        if ($LASTEXITCODE -ne 0) { throw "Could not stop experiment project $name" }
+        Write-Output "Stopped $name"
+    }
+    exit 0
+}
 
 $batchId = [guid]::NewGuid().ToString('N')
 $sourceCommit = (& git -C $projectRoot rev-parse HEAD).Trim()
+$sourceStatus = & git -C $projectRoot status --porcelain
+$sourceTreeDirty = ($sourceStatus.Count -gt 0)
 if ($LASTEXITCODE -ne 0) { throw 'Could not read the source git commit.' }
 
 if ($Plan -eq 'check') {
@@ -23,9 +39,30 @@ if ($Plan -eq 'check') {
     $runs = 1
     $warmup = 50
     $samples = 60
-} else {
+} elseif ($Plan -eq 'kill-check') {
     $modes = @('B1', 'B2', 'B3')
-    $conditions = @('normal', 'delay10', 'delay25', 'leader-kill')
+    $conditions = @('leader-kill')
+    $workloads = @('90-10')
+    $runs = 1
+    $warmup = 50
+    $samples = 60
+} elseif ($Plan -eq 'trace-check') {
+    $modes = @('B1')
+    $conditions = @('normal')
+    $workloads = @('90-10')
+    $runs = 1
+    $warmup = 5
+    $samples = 20
+} elseif ($Plan -eq 'phase1') {
+    $modes = @('B1', 'B2', 'B3')
+    $conditions = @('normal', 'delay10', 'delay25')
+    $workloads = @('90-10', '50-50')
+    $runs = 5
+    $warmup = 50
+    $samples = 300
+} elseif ($Plan -eq 'phase2') {
+    $modes = @('B1', 'B2', 'B3')
+    $conditions = @('leader-kill')
     $workloads = @('90-10', '50-50')
     $runs = 5
     $warmup = 50
@@ -38,7 +75,7 @@ $clientSettings = [ordered]@{
     benchmarkRetrySleepMs = 500
     recoveryProbeIntervalMs = 100
     recoveryProbeTimeoutMs = 500
-    recoveryProbeRetryPolicy = 'noRetry'
+    recoveryProbeRetryPolicy = 'retryForeverWithSleep(100ms)'
 }
 $batchFolderName = "stage4b-$Plan-$batchId"
 $batchFolder = Join-Path $resultsRoot $batchFolderName
@@ -170,6 +207,23 @@ function Capture-NetworkEvidence([string]$Phase, [string]$Path, [int]$TargetRttM
     if ($rttMismatches.Count -gt 0) { throw (($rttMismatches -join '; ') + '. Stopping before benchmark.') }
     return ,$measurements
 }
+function Start-RttSeries([hashtable]$Ips) {
+    foreach ($sourceId in 0..2) {
+        foreach ($targetId in 0..2) {
+            if ($targetId -eq $sourceId) { continue }
+            $file = "/results/rtt-timeseries-node$sourceId-node$targetId.log"
+            $command = "ping -D -n -i 0.2 $($Ips[$targetId]) > $file 2>&1 < /dev/null &"
+            Invoke-ComposeExec "netem$sourceId" @('sh', '-c', $command) | Out-Null
+        }
+    }
+}
+
+function Stop-RttSeries {
+    foreach ($id in 0..2) {
+        Invoke-ComposeExec "netem$id" @('sh', '-c', 'pkill -INT -x ping 2>/dev/null || true') -AllowFailure | Out-Null
+    }
+}
+
 function Get-FilteredNodeLogs([string]$RunFolder) {
     $all = [System.Collections.Generic.List[string]]::new()
     foreach ($id in 0..2) {
@@ -226,6 +280,15 @@ function Get-TermReport([string[]]$Lines, [DateTimeOffset]$ConditionStart, [Date
     return [ordered]@{ baselineTerm = $baselineTerm; termsObservedDuringCondition = $newTerms; higherTermObservedDuringCondition = ($higher.Count -gt 0); termChangeCountDuringCondition = $higher.Count }
 }
 
+function Test-RunAlreadyCompleted([string]$RunKey) {
+    foreach ($folder in Get-ChildItem -LiteralPath $script:resultsRoot -Directory) {
+        $path = Join-Path $folder.FullName 'metadata.json'
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        try { $metadata = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json } catch { continue }
+        if ($metadata.runKey -eq $RunKey -and $metadata.resultStatus -eq 'completed') { return $true }
+    }
+    return $false
+}
 function Invoke-Benchmark([string]$Mode, [string]$Workload, [string]$Condition, [int]$Repeat,
                          [int]$Warmup, [int]$Samples, [string]$RunId, [string]$RunFolder,
                          [string]$ControlPath, [string]$ControlName) {
@@ -239,7 +302,7 @@ function Invoke-Benchmark([string]$Mode, [string]$Workload, [string]$Condition, 
     $process = [Diagnostics.Process]::new(); $process.StartInfo = $psi
     if (-not $process.Start()) { throw 'Could not start benchmark container.' }
     $stdoutTask = $process.StandardOutput.ReadToEndAsync(); $stderrTask = $process.StandardError.ReadToEndAsync()
-    $killHandled = $false; $restartHandled = $false
+    $killHandled = $false; $restartHandled = $false; $termWatchAbort = $false; $lastTermCheck = [DateTimeOffset]::MinValue
     try {
         while (-not $process.HasExited) {
             $killRequest = Join-Path $ControlPath 'kill-request.txt'
@@ -268,6 +331,27 @@ function Invoke-Benchmark([string]$Mode, [string]$Workload, [string]$Condition, 
                 if ($after -le $before) { throw "node$nodeId failed to restart." }
                 [IO.File]::WriteAllText((Join-Path $ControlPath 'restart-ack.txt'),(UtcStamp),[Text.UTF8Encoding]::new($false))
                 $restartHandled = $true
+            }
+            if ($Condition -ne 'leader-kill' -and -not $termWatchAbort -and ([DateTimeOffset]::UtcNow - $lastTermCheck).TotalMilliseconds -ge 200) {
+                $lastTermCheck = [DateTimeOffset]::UtcNow
+                $sampleCandidate = Get-ChildItem -LiteralPath $RunFolder -Filter '*_samples.csv' | Select-Object -First 1
+                if ($sampleCandidate) {
+                    try {
+                        $currentSamples = @(Import-Csv -LiteralPath $sampleCandidate.FullName)
+                        if ($currentSamples.Count -gt 0) {
+                            $windowStart = [DateTimeOffset]::Parse($currentSamples[0].start_utc).ToUniversalTime()
+                            $logLines = [Collections.Generic.List[string]]::new()
+                            foreach ($id in 0..2) { $logLines.AddRange([string[]](Invoke-Compose @('logs','--no-color','--no-log-prefix',"node$id"))) }
+                            $watchReport = Get-TermReport ([string[]]$logLines) $windowStart ([DateTimeOffset]::UtcNow)
+                            if ($watchReport.higherTermObservedDuringCondition) {
+                                $reason = 'Raft term changed during the measured request window.'
+                                [IO.File]::WriteAllText((Join-Path $ControlPath 'invalid-run.txt'),$reason,[Text.UTF8Encoding]::new($false))
+                                & $script:dockerPath kill $containerName 2>$null | Out-Null
+                                $termWatchAbort = $true
+                            }
+                        }
+                    } catch { }
+                }
             }
             Start-Sleep -Milliseconds 50; $process.Refresh()
         }
@@ -320,9 +404,10 @@ function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Rep
     $env:SALC_M2_ROOT = (Join-Path $env:USERPROFILE '.m2\repository').Replace('\','/')
     $env:RAFT_READ_MODE = $Mode
     $runStart = UtcStamp
+    $runKey = "$Mode|$Workload|$Condition|repeat=$Repeat|warmup=$Warmup|samples=$Samples|delay=$TargetDelayMs"
     $conditionApplied = $null
     $status = 'failed'
-    $beforeRtt = @(); $afterRtt = @(); $settingsLines = @(); $termReport = @{}
+    $beforeRtt = @(); $afterRtt = @(); $settingsLines = @(); $termReport = @{}; $seriesStarted = $false; $invalidReason = $null
     try {
         Assert-PortsAvailable
         $engine = & $script:dockerPath info --format '{{.ServerVersion}}'
@@ -345,27 +430,40 @@ function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Rep
         $targetRtt = if ($TargetDelayMs -gt 0) { 2 * $TargetDelayMs } else { 0 }
         $afterPath = Join-Path $runFolder 'network-after.txt'
         $afterRtt = Capture-NetworkEvidence 'after-condition' $afterPath $targetRtt
+        Start-RttSeries (Get-NodeIpAddresses)
+        $seriesStarted = $true
         $settingsLines = foreach ($id in 0..2) {
             $text = (Invoke-Compose @('logs','--no-color','--no-log-prefix',"node$id")) -join "`n"
             ($text -split "`n" | Select-String -Pattern "node$id read settings:" | Select-Object -Last 1).Line
         }
         if ($Condition -eq 'leader-kill') { Start-RecoveryProbe $controlName $controlPath }
-        $measureStart = UtcStamp
+        $measureStart = $null
         Invoke-Benchmark $Mode $Workload $Condition $Repeat $Warmup $Samples $runId $runFolder $controlPath $controlName
-        $measureEnd = UtcStamp
+        $measureEnd = $null
         if ($Condition -eq 'leader-kill') { Complete-RecoveryProbe $controlPath $runFolder }
         $filteredLogs = Get-FilteredNodeLogs $runFolder
         $runEnd = UtcStamp
-        $termReport = Get-TermReport $filteredLogs ([DateTimeOffset]::Parse($conditionApplied)) ([DateTimeOffset]::Parse($runEnd))
+        $termReport = @{}
         $expectedLines = @($settingsLines | Where-Object { $_ -match "mode=$Mode .*leaseMs=$ExpectedLeaseMs(?:\s|$)" })
         if ($expectedLines.Count -ne 3) { throw "Expected lease settings were not confirmed on all nodes: $($settingsLines -join ' || ')" }
         $summaryFile = Get-ChildItem $runFolder -Filter '*_summary.csv' | Select-Object -First 1
         if (-not $summaryFile) { throw 'Benchmark summary CSV is missing.' }
         $summary = Import-Csv -LiteralPath $summaryFile.FullName | Select-Object -First 1
+        $sampleFile = Get-ChildItem $runFolder -Filter '*_samples.csv' | Select-Object -First 1
+        if (-not $sampleFile) { throw 'Benchmark samples CSV is missing.' }
+        $sampleRows = @(Import-Csv -LiteralPath $sampleFile.FullName)
+        if ($sampleRows.Count -gt 0) {
+            $measureStart = [DateTimeOffset]::Parse($sampleRows[0].start_utc).ToUniversalTime().ToString('o')
+            $measureEnd = [DateTimeOffset]::Parse($sampleRows[-1].end_utc).ToUniversalTime().ToString('o')
+            $termReport = Get-TermReport $filteredLogs ([DateTimeOffset]::Parse($measureStart)) ([DateTimeOffset]::Parse($measureEnd))
+        }
+        $validity = 'valid'
+        if ($Condition -ne 'leader-kill' -and $termReport.higherTermObservedDuringCondition) { $validity = 'invalid'; $invalidReason = 'Raft term changed during the measured request window.' }
         $metadata = [ordered]@{
-            runId = $runId; plan = $script:Plan; mode = $Mode; workload = $Workload; condition = $Condition; repeat = $Repeat
+            runId = $runId; runKey = $runKey; plan = $script:Plan; mode = $Mode; workload = $Workload; condition = $Condition; repeat = $Repeat; validity = $validity
+            invalidReason = $invalidReason
             warmupRequests = $Warmup; measuredRequests = $Samples; targetDelayOneWayMs = $TargetDelayMs
-            expectedInterNodeRttMs = $targetRtt; sourceGitCommit = $script:sourceCommit
+            expectedInterNodeRttMs = $targetRtt; sourceGitCommit = $script:sourceCommit; sourceWorkingTreeDirty = $script:sourceTreeDirty
             timestampsUtc = [ordered]@{ runStart = $runStart; conditionApplied = $conditionApplied; measureStart = $measureStart; measureEnd = $measureEnd; runEnd = $runEnd }
             clientSettings = $script:clientSettings; serverReadSettings = $settingsLines
             rttBefore = $beforeRtt; rttAfter = $afterRtt; termReport = $termReport
@@ -381,15 +479,36 @@ function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Rep
             $metadata['serverRecovery'] = Get-ServerRecovery $filteredLogs $killAt $killedNode
         }
         $metadata | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $runFolder 'metadata.json') -Encoding utf8
-        $summaryRows.Add([pscustomobject]@{ runId=$runId; mode=$Mode; workload=$Workload; condition=$Condition; repeat=$Repeat; meanGetMs=$summary.get_mean_ms; p95GetMs=$summary.get_p95_ms; errors=$summary.error_count; termChanged=$termReport.higherTermObservedDuringCondition })
+        $summaryRows.Add([pscustomobject]@{ runId=$runId; mode=$Mode; workload=$Workload; condition=$Condition; repeat=$Repeat; meanGetMs=$summary.get_mean_ms; p95GetMs=$summary.get_p95_ms; errors=$summary.error_count; termChanged=$termReport.higherTermObservedDuringCondition; valid=($validity -eq 'valid'); invalidReason=$invalidReason })
         Write-Output "Completed $Mode $Workload $Condition repeat=$Repeat -> $runFolder"
     } catch {
         $errorText = $_.Exception.Message
         [IO.File]::WriteAllText((Join-Path $runFolder 'failure.txt'),$errorText,[Text.UTF8Encoding]::new($false))
-        $failureMeta = [ordered]@{ runId=$runId; mode=$Mode; workload=$Workload; condition=$Condition; repeat=$Repeat; sourceGitCommit=$script:sourceCommit; resultStatus='failed'; failure=$errorText; startedUtc=$runStart; failedUtc=(UtcStamp); targetDelayOneWayMs=$TargetDelayMs; clientSettings=$script:clientSettings }
+        $invalidMarker = Join-Path $controlPath 'invalid-run.txt'
+        $isTermInvalid = Test-Path -LiteralPath $invalidMarker
+        $isRttInvalid = $errorText -match 'Could not parse RTT|measured [0-9.]+ ms; target'
+        if ($isTermInvalid -or $isRttInvalid) {
+            $invalidReason = if ($isTermInvalid) { (Get-Content -LiteralPath $invalidMarker -Raw).Trim() } else { $errorText }
+            try { $filteredLogs = Get-FilteredNodeLogs $runFolder } catch { $filteredLogs = @() }
+            $runEnd = UtcStamp
+            $failureMeta = [ordered]@{
+                runId=$runId; runKey=$runKey; plan=$script:Plan; mode=$Mode; workload=$Workload; condition=$Condition; repeat=$Repeat
+                warmupRequests=$Warmup; measuredRequests=$Samples; targetDelayOneWayMs=$TargetDelayMs
+                expectedInterNodeRttMs=$(if($TargetDelayMs){2*$TargetDelayMs}else{0}); sourceGitCommit=$script:sourceCommit; sourceWorkingTreeDirty=$script:sourceTreeDirty
+                timestampsUtc=[ordered]@{runStart=$runStart;conditionApplied=$conditionApplied;runEnd=$runEnd}
+                clientSettings=$script:clientSettings; rttBefore=$beforeRtt; rttAfter=$afterRtt
+                resultStatus='completed'; validity='invalid'; invalidReason=$invalidReason
+            }
+            $failureMeta | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $runFolder 'metadata.json') -Encoding utf8
+            $summaryRows.Add([pscustomobject]@{runId=$runId;mode=$Mode;workload=$Workload;condition=$Condition;repeat=$Repeat;valid=$false;invalidReason=$invalidReason;termChanged=$isTermInvalid})
+            Write-Output "Invalid $Mode $Workload $Condition repeat=$Repeat -> $runFolder ($invalidReason)"
+            return
+        }
+        $failureMeta = [ordered]@{ runId=$runId; runKey=$runKey; mode=$Mode; workload=$Workload; condition=$Condition; repeat=$Repeat; sourceGitCommit=$script:sourceCommit; sourceWorkingTreeDirty=$script:sourceTreeDirty; resultStatus='failed'; validity='unknown'; failure=$errorText; startedUtc=$runStart; failedUtc=(UtcStamp); targetDelayOneWayMs=$TargetDelayMs; clientSettings=$script:clientSettings }
         $failureMeta | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $runFolder 'metadata.json') -Encoding utf8
         throw
     } finally {
+        if ($seriesStarted) { try { Stop-RttSeries } catch { } }
         & $script:dockerPath compose -p $script:projectName -f $script:composeFile down --remove-orphans 2>$null | Out-Null
         & $script:dockerPath rm -f "$script:projectName-probe" 2>$null | Out-Null
         if (Test-Path -LiteralPath $tempRoot) {
@@ -409,6 +528,8 @@ try {
         foreach ($workload in $workloads) {
             for ($repeat = 1; $repeat -le $runs; $repeat++) {
                 foreach ($mode in $modes) {
+                    $runKey = "$mode|$workload|$condition|repeat=$repeat|warmup=$warmup|samples=$samples|delay=$delay"
+                    if (Test-RunAlreadyCompleted $runKey) { Write-Output "Skipping completed $runKey"; continue }
                     Run-One $mode $workload $condition $repeat $warmup $samples $delay $leaseMap[$mode]
                 }
             }

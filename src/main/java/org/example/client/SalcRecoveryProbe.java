@@ -58,12 +58,12 @@ public final class SalcRecoveryProbe {
         try (RaftClient client = RaftClient.newBuilder()
                 .setProperties(properties)
                 .setRaftGroup(RaftConfig.GROUP)
-                .setRetryPolicy(RetryPolicies.noRetry())
+                .setRetryPolicy(RetryPolicies.retryForeverWithSleep(TimeDuration.valueOf(INTERVAL_MS, TimeUnit.MILLISECONDS)))
                 .build()) {
             scheduler.scheduleAtFixedRate(() -> sendProbe(client, request, killTime, firstSuccess),
                     0, INTERVAL_MS, TimeUnit.MILLISECONDS);
             Files.writeString(ready, "interval_ms=" + INTERVAL_MS + " timeout_ms=" + TIMEOUT_MS
-                            + " retries=disabled started_utc=" + Instant.now() + "\n",
+                            + " retry_policy=retryForeverWithSleep_100ms started_utc=" + Instant.now() + "\n",
                     StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
 
             Instant waitDeadline = Instant.now().plus(KILL_WAIT);
@@ -79,7 +79,7 @@ public final class SalcRecoveryProbe {
             double recoveryMs = Duration.between(killedAt, successAt).toNanos() / 1_000_000.0;
             Files.writeString(result, "kill_timestamp_utc,first_success_utc,recovery_ms,interval_ms,timeout_ms,retry_policy\n"
                             + killedAt + "," + successAt + "," + String.format(java.util.Locale.ROOT, "%.3f", recoveryMs)
-                            + "," + INTERVAL_MS + "," + TIMEOUT_MS + ",noRetry\n",
+                            + "," + INTERVAL_MS + "," + TIMEOUT_MS + ",retryForeverWithSleep_100ms\n",
                     StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             Files.writeString(done, Instant.now().toString(), StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);

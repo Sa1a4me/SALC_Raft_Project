@@ -1,0 +1,2 @@
+mode,workload,condition,run,seed,get_successes,error_count,throughput_req_s,get_mean_ms,get_p50_ms,get_p95_ms,kill_timestamp_utc,main_workload_first_success_after_kill_ms,lease_read_ratio
+B1,90-10,leader-kill,1,4162026,56,0,8.413,107.374,3.171,66.931,2026-11-29T10:03:52.453019500Z,5991.860,not-observable

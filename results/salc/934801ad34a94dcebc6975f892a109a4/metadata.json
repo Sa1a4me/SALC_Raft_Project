@@ -1,0 +1,31 @@
+{
+  "runId": "934801ad34a94dcebc6975f892a109a4",
+  "plan": "kill-check",
+  "mode": "B1",
+  "workload": "90-10",
+  "condition": "leader-kill",
+  "repeat": 1,
+  "warmupRequests": 50,
+  "measuredRequests": 60,
+  "targetDelayOneWayMs": 0,
+  "expectedInterNodeRttMs": 0,
+  "clientProbeSettings": {
+    "intervalMs": 100,
+    "timeoutMs": 500,
+    "retryPolicy": "noRetry",
+    "result": "no successful post-kill probe recorded"
+  },
+  "mainWorkloadRecoveryMs": 5991.86,
+  "serverRecovery": {
+    "killUtc": "2026-11-29T10:03:52.453019500Z",
+    "firstNewLeaderObservedUtc": "2026-11-29T10:03:52.747666178Z",
+    "observer": "node0",
+    "newLeader": "node0",
+    "termBefore": 2,
+    "termAfter": 3,
+    "recoveryMs": 294.647
+  },
+  "resultStatus": "invalid",
+  "validity": "invalid",
+  "invalidReason": "Probe client became permanently closed after an expected transient failure; run stopped before B2/B3."
+}

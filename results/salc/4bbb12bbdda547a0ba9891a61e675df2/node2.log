@@ -1,0 +1,8 @@
+[2026-11-29 10:13:20.891 Z] node2 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30
+[2026-11-29 10:13:22.405 Z] node2 observed leader change: unknown (term=0)
+[2026-11-29 10:13:23.708 Z] node2 observed leader change: node2 (term=2)
+[2026-11-29 10:14:07.145 Z] node2 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30
+[2026-11-29 10:14:09.153 Z] node2 observed leader change: unknown (term=2)
+[2026-11-29 10:14:14.066 Z] node2 observed leader change: node0 (term=3)
+[2026-11-29 10:14:14.568 Z] node2 observed leader change: unknown (term=3)
+[2026-11-29 10:14:19.381 Z] node2 observed leader change: node0 (term=3)

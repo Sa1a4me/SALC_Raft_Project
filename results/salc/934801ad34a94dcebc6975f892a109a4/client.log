@@ -1,0 +1,8 @@
+Samples: /out/salc_B1_90-10_leader-kill_run01_0e9e534c_samples.csv
+Summary: /out/salc_B1_90-10_leader-kill_run01_0e9e534c_summary.csv
+GET mean/p50/p95: 107.374/3.171/66.931 ms; throughput=8.41 req/s; errors=0; main_workload_first_success_after_kill_ms=5991.860
+
+ Container salc4b934801ad-bench Creating 
+ Container salc4b934801ad-bench Created 
+Nov 29, 2026 10:03:49 AM org.apache.ratis.thirdparty.io.grpc.netty.TcpMetrics loadEpollInfo
+INFO: Epoll available during static init of TcpMetrics:true

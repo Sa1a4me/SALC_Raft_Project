@@ -1,0 +1,10 @@
+2026-11-29T10:03:19.113531422Z [2026-11-29 10:03:19.111 Z] node2 read settings: mode=B1 option=LINEARIZABLE leaseEnabled=false leaseRatio=0.900 rpcTimeoutMin=150ms leaseMs=0
+2026-11-29T10:03:20.689764518Z [2026-11-29 10:03:20.689 Z] node2 observed leader change: unknown (term=0)
+2026-11-29T10:03:22.092285549Z [2026-11-29 10:03:22.091 Z] node2 observed leader change: node2 (term=2)
+2026-11-29T10:04:05.535917764Z [2026-11-29 10:04:05.534 Z] node2 read settings: mode=B1 option=LINEARIZABLE leaseEnabled=false leaseRatio=0.900 rpcTimeoutMin=150ms leaseMs=0
+2026-11-29T10:04:07.960485604Z [2026-11-29 10:04:07.959 Z] node2 observed leader change: unknown (term=2)
+2026-11-29T10:04:11.466980971Z [2026-11-29 10:04:11.466 Z] node2 observed leader change: node0 (term=3)
+2026-11-29T10:04:11.667804130Z [2026-11-29 10:04:11.667 Z] node2 observed leader change: unknown (term=3)
+2026-11-29T10:04:15.577266463Z [2026-11-29 10:04:15.576 Z] node2 observed leader change: node0 (term=3)
+2026-11-29T10:04:15.979294981Z [2026-11-29 10:04:15.978 Z] node2 observed leader change: unknown (term=3)
+2026-11-29T10:04:19.588717625Z [2026-11-29 10:04:19.588 Z] node2 observed leader change: node0 (term=3)

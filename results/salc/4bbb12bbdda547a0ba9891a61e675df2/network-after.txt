@@ -1,0 +1,169 @@
+phase=after-condition utc=2026-11-29T10:13:30.4714166+00:00 targetRttMs=0
+--- node0 tc qdisc show ---
+qdisc noqueue 0: root refcnt 2 
+--- node0 tc filter show ---
+
+--- node1 tc qdisc show ---
+qdisc noqueue 0: root refcnt 2 
+--- node1 tc filter show ---
+
+--- node2 tc qdisc show ---
+qdisc noqueue 0: root refcnt 2 
+--- node2 tc filter show ---
+
+--- ping node0 -> node1 (172.18.0.2), 20 packets ---
+PING 172.18.0.2 (172.18.0.2) 56(84) bytes of data.
+64 bytes from 172.18.0.2: icmp_seq=1 ttl=64 time=0.065 ms
+64 bytes from 172.18.0.2: icmp_seq=2 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.2: icmp_seq=3 ttl=64 time=0.065 ms
+64 bytes from 172.18.0.2: icmp_seq=4 ttl=64 time=0.060 ms
+64 bytes from 172.18.0.2: icmp_seq=5 ttl=64 time=0.049 ms
+64 bytes from 172.18.0.2: icmp_seq=6 ttl=64 time=0.062 ms
+64 bytes from 172.18.0.2: icmp_seq=7 ttl=64 time=0.068 ms
+64 bytes from 172.18.0.2: icmp_seq=8 ttl=64 time=0.114 ms
+64 bytes from 172.18.0.2: icmp_seq=9 ttl=64 time=0.054 ms
+64 bytes from 172.18.0.2: icmp_seq=10 ttl=64 time=0.052 ms
+64 bytes from 172.18.0.2: icmp_seq=11 ttl=64 time=0.052 ms
+64 bytes from 172.18.0.2: icmp_seq=12 ttl=64 time=0.065 ms
+64 bytes from 172.18.0.2: icmp_seq=13 ttl=64 time=0.140 ms
+64 bytes from 172.18.0.2: icmp_seq=14 ttl=64 time=0.047 ms
+64 bytes from 172.18.0.2: icmp_seq=15 ttl=64 time=0.060 ms
+64 bytes from 172.18.0.2: icmp_seq=16 ttl=64 time=0.054 ms
+64 bytes from 172.18.0.2: icmp_seq=17 ttl=64 time=0.093 ms
+64 bytes from 172.18.0.2: icmp_seq=18 ttl=64 time=0.165 ms
+64 bytes from 172.18.0.2: icmp_seq=19 ttl=64 time=0.050 ms
+64 bytes from 172.18.0.2: icmp_seq=20 ttl=64 time=0.059 ms
+
+--- 172.18.0.2 ping statistics ---
+20 packets transmitted, 20 received, 0% packet loss, time 471ms
+rtt min/avg/max/mdev = 0.047/0.071/0.165/0.031 ms
+--- ping node0 -> node2 (172.18.0.3), 20 packets ---
+PING 172.18.0.3 (172.18.0.3) 56(84) bytes of data.
+64 bytes from 172.18.0.3: icmp_seq=1 ttl=64 time=0.082 ms
+64 bytes from 172.18.0.3: icmp_seq=2 ttl=64 time=0.078 ms
+64 bytes from 172.18.0.3: icmp_seq=3 ttl=64 time=0.065 ms
+64 bytes from 172.18.0.3: icmp_seq=4 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.3: icmp_seq=5 ttl=64 time=0.055 ms
+64 bytes from 172.18.0.3: icmp_seq=6 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.3: icmp_seq=7 ttl=64 time=0.060 ms
+64 bytes from 172.18.0.3: icmp_seq=8 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.3: icmp_seq=9 ttl=64 time=0.098 ms
+64 bytes from 172.18.0.3: icmp_seq=10 ttl=64 time=0.061 ms
+64 bytes from 172.18.0.3: icmp_seq=11 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.3: icmp_seq=12 ttl=64 time=0.100 ms
+64 bytes from 172.18.0.3: icmp_seq=13 ttl=64 time=0.055 ms
+64 bytes from 172.18.0.3: icmp_seq=14 ttl=64 time=0.055 ms
+64 bytes from 172.18.0.3: icmp_seq=15 ttl=64 time=0.076 ms
+64 bytes from 172.18.0.3: icmp_seq=16 ttl=64 time=0.124 ms
+64 bytes from 172.18.0.3: icmp_seq=17 ttl=64 time=0.056 ms
+64 bytes from 172.18.0.3: icmp_seq=18 ttl=64 time=0.119 ms
+64 bytes from 172.18.0.3: icmp_seq=19 ttl=64 time=0.060 ms
+64 bytes from 172.18.0.3: icmp_seq=20 ttl=64 time=0.054 ms
+
+--- 172.18.0.3 ping statistics ---
+20 packets transmitted, 20 received, 0% packet loss, time 480ms
+rtt min/avg/max/mdev = 0.051/0.070/0.124/0.022 ms
+--- ping node1 -> node0 (172.18.0.4), 20 packets ---
+PING 172.18.0.4 (172.18.0.4) 56(84) bytes of data.
+64 bytes from 172.18.0.4: icmp_seq=1 ttl=64 time=0.057 ms
+64 bytes from 172.18.0.4: icmp_seq=2 ttl=64 time=0.065 ms
+64 bytes from 172.18.0.4: icmp_seq=3 ttl=64 time=0.096 ms
+64 bytes from 172.18.0.4: icmp_seq=4 ttl=64 time=0.055 ms
+64 bytes from 172.18.0.4: icmp_seq=5 ttl=64 time=0.048 ms
+64 bytes from 172.18.0.4: icmp_seq=6 ttl=64 time=0.047 ms
+64 bytes from 172.18.0.4: icmp_seq=7 ttl=64 time=0.058 ms
+64 bytes from 172.18.0.4: icmp_seq=8 ttl=64 time=0.074 ms
+64 bytes from 172.18.0.4: icmp_seq=9 ttl=64 time=0.057 ms
+64 bytes from 172.18.0.4: icmp_seq=10 ttl=64 time=0.052 ms
+64 bytes from 172.18.0.4: icmp_seq=11 ttl=64 time=0.052 ms
+64 bytes from 172.18.0.4: icmp_seq=12 ttl=64 time=0.268 ms
+64 bytes from 172.18.0.4: icmp_seq=13 ttl=64 time=0.085 ms
+64 bytes from 172.18.0.4: icmp_seq=14 ttl=64 time=0.080 ms
+64 bytes from 172.18.0.4: icmp_seq=15 ttl=64 time=0.136 ms
+64 bytes from 172.18.0.4: icmp_seq=16 ttl=64 time=0.091 ms
+64 bytes from 172.18.0.4: icmp_seq=17 ttl=64 time=0.070 ms
+64 bytes from 172.18.0.4: icmp_seq=18 ttl=64 time=0.062 ms
+64 bytes from 172.18.0.4: icmp_seq=19 ttl=64 time=0.082 ms
+64 bytes from 172.18.0.4: icmp_seq=20 ttl=64 time=0.090 ms
+
+--- 172.18.0.4 ping statistics ---
+20 packets transmitted, 20 received, 0% packet loss, time 473ms
+rtt min/avg/max/mdev = 0.047/0.081/0.268/0.047 ms
+--- ping node1 -> node2 (172.18.0.3), 20 packets ---
+PING 172.18.0.3 (172.18.0.3) 56(84) bytes of data.
+64 bytes from 172.18.0.3: icmp_seq=1 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.3: icmp_seq=2 ttl=64 time=0.038 ms
+64 bytes from 172.18.0.3: icmp_seq=3 ttl=64 time=0.085 ms
+64 bytes from 172.18.0.3: icmp_seq=4 ttl=64 time=0.159 ms
+64 bytes from 172.18.0.3: icmp_seq=5 ttl=64 time=0.110 ms
+64 bytes from 172.18.0.3: icmp_seq=6 ttl=64 time=0.052 ms
+64 bytes from 172.18.0.3: icmp_seq=7 ttl=64 time=0.135 ms
+64 bytes from 172.18.0.3: icmp_seq=8 ttl=64 time=0.150 ms
+64 bytes from 172.18.0.3: icmp_seq=9 ttl=64 time=0.149 ms
+64 bytes from 172.18.0.3: icmp_seq=10 ttl=64 time=0.074 ms
+64 bytes from 172.18.0.3: icmp_seq=11 ttl=64 time=0.111 ms
+64 bytes from 172.18.0.3: icmp_seq=12 ttl=64 time=0.137 ms
+64 bytes from 172.18.0.3: icmp_seq=13 ttl=64 time=0.187 ms
+64 bytes from 172.18.0.3: icmp_seq=14 ttl=64 time=0.064 ms
+64 bytes from 172.18.0.3: icmp_seq=15 ttl=64 time=0.057 ms
+64 bytes from 172.18.0.3: icmp_seq=16 ttl=64 time=0.127 ms
+64 bytes from 172.18.0.3: icmp_seq=17 ttl=64 time=0.081 ms
+64 bytes from 172.18.0.3: icmp_seq=18 ttl=64 time=0.107 ms
+64 bytes from 172.18.0.3: icmp_seq=19 ttl=64 time=0.102 ms
+64 bytes from 172.18.0.3: icmp_seq=20 ttl=64 time=0.164 ms
+
+--- 172.18.0.3 ping statistics ---
+20 packets transmitted, 20 received, 0% packet loss, time 462ms
+rtt min/avg/max/mdev = 0.038/0.107/0.187/0.042 ms
+--- ping node2 -> node0 (172.18.0.4), 20 packets ---
+PING 172.18.0.4 (172.18.0.4) 56(84) bytes of data.
+64 bytes from 172.18.0.4: icmp_seq=1 ttl=64 time=0.050 ms
+64 bytes from 172.18.0.4: icmp_seq=2 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.4: icmp_seq=3 ttl=64 time=0.070 ms
+64 bytes from 172.18.0.4: icmp_seq=4 ttl=64 time=0.061 ms
+64 bytes from 172.18.0.4: icmp_seq=5 ttl=64 time=0.109 ms
+64 bytes from 172.18.0.4: icmp_seq=6 ttl=64 time=0.055 ms
+64 bytes from 172.18.0.4: icmp_seq=7 ttl=64 time=0.103 ms
+64 bytes from 172.18.0.4: icmp_seq=8 ttl=64 time=0.059 ms
+64 bytes from 172.18.0.4: icmp_seq=9 ttl=64 time=0.054 ms
+64 bytes from 172.18.0.4: icmp_seq=10 ttl=64 time=0.060 ms
+64 bytes from 172.18.0.4: icmp_seq=11 ttl=64 time=0.057 ms
+64 bytes from 172.18.0.4: icmp_seq=12 ttl=64 time=0.056 ms
+64 bytes from 172.18.0.4: icmp_seq=13 ttl=64 time=0.073 ms
+64 bytes from 172.18.0.4: icmp_seq=14 ttl=64 time=0.064 ms
+64 bytes from 172.18.0.4: icmp_seq=15 ttl=64 time=0.068 ms
+64 bytes from 172.18.0.4: icmp_seq=16 ttl=64 time=0.075 ms
+64 bytes from 172.18.0.4: icmp_seq=17 ttl=64 time=0.109 ms
+64 bytes from 172.18.0.4: icmp_seq=18 ttl=64 time=0.065 ms
+64 bytes from 172.18.0.4: icmp_seq=19 ttl=64 time=0.090 ms
+64 bytes from 172.18.0.4: icmp_seq=20 ttl=64 time=0.057 ms
+
+--- 172.18.0.4 ping statistics ---
+20 packets transmitted, 20 received, 0% packet loss, time 475ms
+rtt min/avg/max/mdev = 0.050/0.069/0.109/0.018 ms
+--- ping node2 -> node1 (172.18.0.2), 20 packets ---
+PING 172.18.0.2 (172.18.0.2) 56(84) bytes of data.
+64 bytes from 172.18.0.2: icmp_seq=1 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.2: icmp_seq=2 ttl=64 time=0.067 ms
+64 bytes from 172.18.0.2: icmp_seq=3 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.2: icmp_seq=4 ttl=64 time=0.206 ms
+64 bytes from 172.18.0.2: icmp_seq=5 ttl=64 time=0.063 ms
+64 bytes from 172.18.0.2: icmp_seq=6 ttl=64 time=0.082 ms
+64 bytes from 172.18.0.2: icmp_seq=7 ttl=64 time=0.054 ms
+64 bytes from 172.18.0.2: icmp_seq=8 ttl=64 time=0.126 ms
+64 bytes from 172.18.0.2: icmp_seq=9 ttl=64 time=0.071 ms
+64 bytes from 172.18.0.2: icmp_seq=10 ttl=64 time=0.139 ms
+64 bytes from 172.18.0.2: icmp_seq=11 ttl=64 time=0.049 ms
+64 bytes from 172.18.0.2: icmp_seq=12 ttl=64 time=0.051 ms
+64 bytes from 172.18.0.2: icmp_seq=13 ttl=64 time=0.055 ms
+64 bytes from 172.18.0.2: icmp_seq=14 ttl=64 time=0.050 ms
+64 bytes from 172.18.0.2: icmp_seq=15 ttl=64 time=0.185 ms
+64 bytes from 172.18.0.2: icmp_seq=16 ttl=64 time=0.150 ms
+64 bytes from 172.18.0.2: icmp_seq=17 ttl=64 time=0.068 ms
+64 bytes from 172.18.0.2: icmp_seq=18 ttl=64 time=0.087 ms
+64 bytes from 172.18.0.2: icmp_seq=19 ttl=64 time=0.156 ms
+64 bytes from 172.18.0.2: icmp_seq=20 ttl=64 time=0.184 ms
+
+--- 172.18.0.2 ping statistics ---
+20 packets transmitted, 20 received, 0% packet loss, time 469ms
+rtt min/avg/max/mdev = 0.049/0.097/0.206/0.052 ms

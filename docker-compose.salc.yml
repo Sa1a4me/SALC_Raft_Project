@@ -63,6 +63,10 @@ services:
     image: nicolaka/netshoot@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a
     network_mode: "service:node0"
     cap_add: [NET_ADMIN]
+    volumes:
+      - type: bind
+        source: "${SALC_RESULTS_DIR}"
+        target: /results
     depends_on: [node0]
     command: ["sleep", "infinity"]
 
@@ -70,6 +74,10 @@ services:
     image: nicolaka/netshoot@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a
     network_mode: "service:node1"
     cap_add: [NET_ADMIN]
+    volumes:
+      - type: bind
+        source: "${SALC_RESULTS_DIR}"
+        target: /results
     depends_on: [node1]
     command: ["sleep", "infinity"]
 
@@ -77,6 +85,10 @@ services:
     image: nicolaka/netshoot@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a
     network_mode: "service:node2"
     cap_add: [NET_ADMIN]
+    volumes:
+      - type: bind
+        source: "${SALC_RESULTS_DIR}"
+        target: /results
     depends_on: [node2]
     command: ["sleep", "infinity"]
 

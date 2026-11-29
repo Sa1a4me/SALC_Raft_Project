@@ -1,0 +1,4 @@
+Nov 29, 2026 10:15:02 AM org.apache.ratis.thirdparty.io.grpc.netty.TcpMetrics loadEpollInfo
+Probe recovered at 2026-11-29T10:15:11.113798529Z (366.621 ms after kill)
+INFO: Epoll available during static init of TcpMetrics:true
+[salc-recovery-probe] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-1A6E9854C39F: Failed* RaftClientRequest:client-1A6E9854C39F->node2@group-ABB3109A44C1, cid=97, seq=97, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-1A6E9854C39F->node2 is closed. caused by AlreadyClosedException
