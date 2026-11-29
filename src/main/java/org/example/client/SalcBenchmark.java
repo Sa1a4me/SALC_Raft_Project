@@ -35,7 +35,7 @@ public final class SalcBenchmark {
     public static void main(String[] args) throws Exception {
         if (args.length != 7) {
             throw new IllegalArgumentException("Usage: <B1|B2|B3> <90-10|50-50> "
-                    + "<normal|delay20|delay50|delay100|jitter|loss|leader-kill> "
+                    + "<normal|delay10|delay20|delay25|delay50|delay100|jitter|loss|leader-kill> "
                     + "<run> <warmup-count> <sample-count> <control-dir>");
         }
         String mode = args[0].toUpperCase(Locale.ROOT);
@@ -46,7 +46,7 @@ public final class SalcBenchmark {
         int sampleCount = positiveInt(args[5], "sample-count");
         if (!List.of("B1", "B2", "B3").contains(mode)) throw new IllegalArgumentException("Mode must be B1, B2, or B3.");
         if (!List.of("90-10", "50-50").contains(workload)) throw new IllegalArgumentException("Workload must be 90-10 or 50-50.");
-        if (!List.of("normal", "delay20", "delay50", "delay100", "jitter", "loss", "leader-kill").contains(condition)) {
+        if (!List.of("normal", "delay10", "delay20", "delay25", "delay50", "delay100", "jitter", "loss", "leader-kill").contains(condition)) {
             throw new IllegalArgumentException("Unknown condition: " + condition);
         }
         if ("leader-kill".equals(condition) && sampleCount < 4) {
