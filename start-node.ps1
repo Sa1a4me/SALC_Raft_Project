@@ -4,6 +4,9 @@ param(
     [int]$NodeId
 )
 
+$localEnv = Join-Path $PSScriptRoot '.env.local.ps1'
+if (Test-Path -LiteralPath $localEnv) { . $localEnv }
+
 if ([string]::IsNullOrWhiteSpace($env:RAFT_PEERS)) {
     throw 'Set RAFT_PEERS to node0@host:port,node1@host:port,node2@host:port first.'
 }

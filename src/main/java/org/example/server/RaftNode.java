@@ -22,6 +22,7 @@ public class RaftNode {
     private final int nodeId;
     private final RaftServer server;
     private final SimpleStateMachine stateMachine;
+    private LeaderChangeLogger leaderChangeLogger;
 
     public RaftNode(int nodeId) throws Exception {
         this.nodeId = nodeId;
@@ -36,6 +37,8 @@ public class RaftNode {
         }
         File storageDir = new File(dataRoot, "node" + nodeId);
         RaftServerConfigKeys.setStorageDir(properties, Collections.singletonList(storageDir));
+        ReadModeConfig.Settings readSettings = ReadModeConfig.configure(properties);
+        ReadModeConfig.printEffective(nodeId, properties, readSettings);
         RaftServerConfigKeys.Snapshot.setAutoTriggerEnabled(properties, true);
         RaftServerConfigKeys.Snapshot.setAutoTriggerThreshold(properties, SNAPSHOT_THRESHOLD);
         RaftServerConfigKeys.Snapshot.setCreationGap(properties, SNAPSHOT_CREATION_GAP);
@@ -64,6 +67,8 @@ public class RaftNode {
 
     public void start() throws Exception {
         server.start();
+        leaderChangeLogger = new LeaderChangeLogger(server, nodeId);
+        leaderChangeLogger.start();
         System.out.println("Raft node " + nodeId + " started.");
     }
 
@@ -85,6 +90,7 @@ public class RaftNode {
     }
 
     public void close() throws Exception {
+        if (leaderChangeLogger != null) leaderChangeLogger.close();
         server.close();
     }
 }

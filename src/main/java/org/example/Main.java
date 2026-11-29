@@ -5,6 +5,9 @@ import org.example.server.RaftConfig;
 
 public class Main {
     public static void main(String[] args) throws Exception {
+        String logLevel = System.getenv("RAFT_LOG_LEVEL");
+        if (logLevel == null || logLevel.isBlank()) logLevel = "warn";
+        System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", logLevel.trim().toLowerCase());
         final int nodeId;
         try {
             nodeId = parseNodeId(args);

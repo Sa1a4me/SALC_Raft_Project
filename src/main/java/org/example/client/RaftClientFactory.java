@@ -11,9 +11,9 @@ import java.util.concurrent.TimeUnit;
 
 /** Builds CLI clients with bounded, environment-configurable retries. */
 public final class RaftClientFactory {
-    private static final int DEFAULT_TIMEOUT_MS = 3_000;
-    private static final int DEFAULT_MAX_ATTEMPTS = 3;
-    private static final int DEFAULT_RETRY_SLEEP_MS = 250;
+    private static final int DEFAULT_TIMEOUT_MS = 5_000;
+    private static final int DEFAULT_MAX_ATTEMPTS = 8;
+    private static final int DEFAULT_RETRY_SLEEP_MS = 500;
 
     private RaftClientFactory() {
     }

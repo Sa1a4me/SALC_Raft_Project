@@ -43,4 +43,5 @@ build/
 !**/src/test/**build/
 /.vscode/
 .DS_Store
-
+/.env*.ps1
+!/.env.example.ps1
