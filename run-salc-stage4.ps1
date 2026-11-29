@@ -49,6 +49,7 @@ $buildCompleted = $false
 function Invoke-Compose([string[]]$Arguments) {
     $output = & $script:dockerPath compose -p $script:projectName -f $script:composeFile @Arguments 2>&1
     if ($LASTEXITCODE -ne 0) { throw "docker compose failed: $($Arguments -join ' '): $($output -join ' ')" }
+    if ($null -eq $output) { return '' }
     return ,$output
 }
 
@@ -57,6 +58,7 @@ function Invoke-ComposeExec([string]$Service, [string[]]$Command, [switch]$Allow
     if ($LASTEXITCODE -ne 0 -and -not $AllowFailure) {
         throw "docker compose exec $Service $($Command -join ' ') failed: $($output -join ' ')"
     }
+    if ($null -eq $output) { return '' }
     return ,$output
 }
 
