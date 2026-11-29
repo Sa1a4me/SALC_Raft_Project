@@ -1,0 +1,21 @@
+{
+  "runId": "5bd6b5898ced4951bfc068187c560afa",
+  "mode": "B1",
+  "workload": "90-10",
+  "condition": "normal",
+  "repeat": 1,
+  "sourceGitCommit": "7e91fbef358c2a66bec26da3a847b77d1b448af3",
+  "resultStatus": "failed",
+  "failure": "Exception calling \"AddRange\" with \"1\" argument(s): \"Value cannot be null. (Parameter 'collection')\"",
+  "startedUtc": "2026-11-29T09:30:19.2338074+00:00",
+  "failedUtc": "2026-11-29T09:30:41.6610607+00:00",
+  "targetDelayOneWayMs": 0,
+  "clientSettings": {
+    "benchmarkRequestTimeoutMs": 5000,
+    "benchmarkRetryMaxAttempts": 8,
+    "benchmarkRetrySleepMs": 500,
+    "recoveryProbeIntervalMs": 100,
+    "recoveryProbeTimeoutMs": 500,
+    "recoveryProbeRetryPolicy": "noRetry"
+  }
+}
