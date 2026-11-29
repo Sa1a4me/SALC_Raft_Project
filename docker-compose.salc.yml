@@ -1,0 +1,102 @@
+services:
+  node0:
+    image: salc-stage4:local
+    build:
+      context: .
+      dockerfile: Dockerfile.salc
+    command: ["mvn", "-q", "compile", "exec:java", "-Dexec.mainClass=org.example.Main", "-Dexec.args=0"]
+    environment:
+      RAFT_PEERS: "node0@node0:19870,node1@node1:19871,node2@node2:19872"
+      RAFT_BIND_HOST: "0.0.0.0"
+      RAFT_DATA_ROOT: "/data"
+      RAFT_READ_MODE: "${RAFT_READ_MODE:-B1}"
+      RAFT_LOG_LEVEL: "WARN"
+    volumes:
+      - type: bind
+        source: "${SALC_DATA_ROOT}/node0"
+        target: /data
+      - type: bind
+        source: "${SALC_M2_ROOT}"
+        target: /root/.m2/repository
+    ports:
+      - "127.0.0.1:19870:19870"
+
+  node1:
+    image: salc-stage4:local
+    command: ["mvn", "-q", "compile", "exec:java", "-Dexec.mainClass=org.example.Main", "-Dexec.args=1"]
+    environment:
+      RAFT_PEERS: "node0@node0:19870,node1@node1:19871,node2@node2:19872"
+      RAFT_BIND_HOST: "0.0.0.0"
+      RAFT_DATA_ROOT: "/data"
+      RAFT_READ_MODE: "${RAFT_READ_MODE:-B1}"
+      RAFT_LOG_LEVEL: "WARN"
+    volumes:
+      - type: bind
+        source: "${SALC_DATA_ROOT}/node1"
+        target: /data
+      - type: bind
+        source: "${SALC_M2_ROOT}"
+        target: /root/.m2/repository
+    ports:
+      - "127.0.0.1:19871:19871"
+
+  node2:
+    image: salc-stage4:local
+    command: ["mvn", "-q", "compile", "exec:java", "-Dexec.mainClass=org.example.Main", "-Dexec.args=2"]
+    environment:
+      RAFT_PEERS: "node0@node0:19870,node1@node1:19871,node2@node2:19872"
+      RAFT_BIND_HOST: "0.0.0.0"
+      RAFT_DATA_ROOT: "/data"
+      RAFT_READ_MODE: "${RAFT_READ_MODE:-B1}"
+      RAFT_LOG_LEVEL: "WARN"
+    volumes:
+      - type: bind
+        source: "${SALC_DATA_ROOT}/node2"
+        target: /data
+      - type: bind
+        source: "${SALC_M2_ROOT}"
+        target: /root/.m2/repository
+    ports:
+      - "127.0.0.1:19872:19872"
+
+  netem0:
+    image: nicolaka/netshoot@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a
+    network_mode: "service:node0"
+    cap_add: [NET_ADMIN]
+    depends_on: [node0]
+    command: ["sleep", "infinity"]
+
+  netem1:
+    image: nicolaka/netshoot@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a
+    network_mode: "service:node1"
+    cap_add: [NET_ADMIN]
+    depends_on: [node1]
+    command: ["sleep", "infinity"]
+
+  netem2:
+    image: nicolaka/netshoot@sha256:7c6d613e96cbd29bc74f2d1d35035eeb2ec5e7b1cfbbc3277bd697bc3db7b40a
+    network_mode: "service:node2"
+    cap_add: [NET_ADMIN]
+    depends_on: [node2]
+    command: ["sleep", "infinity"]
+
+  benchmark:
+    image: salc-stage4:local
+    entrypoint: ["mvn", "-q", "compile", "exec:java", "-Dexec.mainClass=org.example.client.SalcBenchmark", "-Dsalc.outputDir=/out"]
+    environment:
+      RAFT_PEERS: "node0@node0:19870,node1@node1:19871,node2@node2:19872"
+      RAFT_READ_MODE: "${RAFT_READ_MODE:-B1}"
+      RAFT_CLIENT_REQUEST_TIMEOUT_MS: "5000"
+      RAFT_CLIENT_RETRY_MAX_ATTEMPTS: "8"
+      RAFT_CLIENT_RETRY_SLEEP_MS: "500"
+    volumes:
+      - type: bind
+        source: "${SALC_CONTROL_ROOT}"
+        target: /control
+      - type: bind
+        source: "${SALC_RESULTS_DIR}"
+        target: /out
+      - type: bind
+        source: "${SALC_M2_ROOT}"
+        target: /root/.m2/repository
+        read_only: true

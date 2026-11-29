@@ -1,0 +1,2 @@
+mode,workload,condition,run,seed,get_successes,error_count,throughput_req_s,get_mean_ms,get_p50_ms,get_p95_ms,kill_timestamp_utc,recovery_ms,lease_read_ratio
+B1,50-50,loss,1,4162026,4,0,106.211,4.713,4.675,5.926,,,not-observable

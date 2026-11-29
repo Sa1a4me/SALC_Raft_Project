@@ -1,0 +1,10 @@
+.git
+.idea
+.vscode
+*.iml
+*.log
+logs
+data
+results
+target
+.env*.ps1
