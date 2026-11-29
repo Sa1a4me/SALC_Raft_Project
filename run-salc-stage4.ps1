@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('check', 'kill-check', 'trace-check', 'phase1', 'phase2', 'stop')]
     [string]$Plan = 'check'
 )
@@ -19,7 +19,7 @@ if ($Plan -eq 'stop') {
     }
     if ($projectNames.Count -eq 0) { Write-Output 'No active Stage 4 experiment containers.'; exit 0 }
     foreach ($name in $projectNames) {
-        & $dockerPath compose -p $name -f $composeFile down --remove-orphans
+        & { $ErrorActionPreference = 'Continue'; & $dockerPath compose -p $name -f $composeFile down --remove-orphans }
         if ($LASTEXITCODE -ne 0) { throw "Could not stop experiment project $name" }
         Write-Output "Stopped $name"
     }
@@ -84,14 +84,14 @@ $summaryRows = [System.Collections.Generic.List[object]]::new()
 $buildCompleted = $false
 
 function Invoke-Compose([string[]]$Arguments) {
-    $output = & $script:dockerPath compose -p $script:projectName -f $script:composeFile @Arguments 2>&1
+    $output = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath compose -p $script:projectName -f $script:composeFile @Arguments 2>&1 }
     if ($LASTEXITCODE -ne 0) { throw "docker compose failed: $($Arguments -join ' '): $($output -join ' ')" }
     if ($null -eq $output) { return '' }
     return ,$output
 }
 
 function Invoke-ComposeExec([string]$Service, [string[]]$Command, [switch]$AllowFailure) {
-    $output = & $script:dockerPath compose -p $script:projectName -f $script:composeFile exec -T $Service @Command 2>&1
+    $output = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath compose -p $script:projectName -f $script:composeFile exec -T $Service @Command 2>&1 }
     if ($LASTEXITCODE -ne 0 -and -not $AllowFailure) {
         throw "docker compose exec $Service $($Command -join ' ') failed: $($output -join ' ')"
     }
@@ -346,7 +346,7 @@ function Invoke-Benchmark([string]$Mode, [string]$Workload, [string]$Condition, 
                             if ($watchReport.higherTermObservedDuringCondition) {
                                 $reason = 'Raft term changed during the measured request window.'
                                 [IO.File]::WriteAllText((Join-Path $ControlPath 'invalid-run.txt'),$reason,[Text.UTF8Encoding]::new($false))
-                                & $script:dockerPath kill $containerName 2>$null | Out-Null
+                                & { $ErrorActionPreference = 'Continue'; & $script:dockerPath kill $containerName 2>$null | Out-Null }
                                 $termWatchAbort = $true
                             }
                         }
@@ -361,7 +361,7 @@ function Invoke-Benchmark([string]$Mode, [string]$Workload, [string]$Condition, 
         if ($process.ExitCode -ne 0) { throw "Benchmark exited $($process.ExitCode); inspect $RunFolder\client.log" }
     } finally {
         if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
-        $process.Dispose(); & $script:dockerPath rm -f $containerName 2>$null | Out-Null
+        $process.Dispose(); & { $ErrorActionPreference = 'Continue'; & $script:dockerPath rm -f $containerName 2>$null | Out-Null }
     }
 }
 
@@ -369,7 +369,7 @@ function Start-RecoveryProbe([string]$ControlName, [string]$ControlPath) {
     $probeName = "$script:projectName-probe"
     $args = @('compose','-p',$script:projectName,'-f',$script:composeFile,'run','-d','-T','--name',$probeName,'--no-deps','--entrypoint','mvn','probe',
         '-q','compile','exec:java','-Dexec.mainClass=org.example.client.SalcRecoveryProbe',"-Dexec.args=/control/$ControlName")
-    $output = & $script:dockerPath @args 2>&1
+    $output = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath @args 2>&1 }
     if ($LASTEXITCODE -ne 0) { throw "Could not start recovery probe: $($output -join ' ')" }
     $ready = Join-Path $ControlPath 'probe-ready.txt'; $deadline = [DateTimeOffset]::UtcNow.AddSeconds(45)
     while (-not (Test-Path -LiteralPath $ready) -and [DateTimeOffset]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
@@ -379,7 +379,7 @@ function Start-RecoveryProbe([string]$ControlName, [string]$ControlPath) {
 function Complete-RecoveryProbe([string]$ControlPath, [string]$RunFolder) {
     $done = Join-Path $ControlPath 'probe-done.txt'; $deadline = [DateTimeOffset]::UtcNow.AddSeconds(140)
     while (-not (Test-Path -LiteralPath $done) -and [DateTimeOffset]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
-    $log = & $script:dockerPath logs "$script:projectName-probe" 2>&1
+    $log = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath logs "$script:projectName-probe" 2>&1 }
     [IO.File]::WriteAllLines((Join-Path $RunFolder 'recovery-probe.log'),[string[]]$log,[Text.UTF8Encoding]::new($false))
     if (-not (Test-Path -LiteralPath (Join-Path $ControlPath 'probe-result.csv'))) { throw 'Recovery probe did not record first success.' }
     Copy-Item -LiteralPath (Join-Path $ControlPath 'probe-result.csv') -Destination (Join-Path $RunFolder 'recovery-probe.csv')
@@ -410,14 +410,23 @@ function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Rep
     $beforeRtt = @(); $afterRtt = @(); $settingsLines = @(); $termReport = @{}; $seriesStarted = $false; $invalidReason = $null
     try {
         Assert-PortsAvailable
-        $engine = & $script:dockerPath info --format '{{.ServerVersion}}'
+        $engine = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath info --format '{{.ServerVersion}}' }
         if ($LASTEXITCODE -ne 0) { throw 'Docker engine is not available.' }
         New-Item -ItemType Directory -Path $controlPath | Out-Null
         foreach ($id in 0..2) { New-Item -ItemType Directory -Path (Join-Path $dataRoot "node$id") | Out-Null }
         if (-not $script:buildCompleted) {
             $buildLog = Join-Path $script:resultsRoot "stage4b-$script:batchId-docker-build.log"
-            & $script:dockerPath compose -p $script:projectName -f $script:composeFile build *> $buildLog
-            if ($LASTEXITCODE -ne 0) { throw "Docker build failed; log is $buildLog" }
+            # Docker writes normal BuildKit progress to stderr. With Stop,
+            # PowerShell can treat that native stderr stream as a terminating error.
+            $savedErrorActionPreference = $ErrorActionPreference
+            try {
+                $ErrorActionPreference = 'Continue'
+                & $script:dockerPath compose -p $script:projectName -f $script:composeFile build *> $buildLog
+                $buildExitCode = $LASTEXITCODE
+            } finally {
+                $ErrorActionPreference = $savedErrorActionPreference
+            }
+            if ($buildExitCode -ne 0) { throw "Docker build failed (exit $buildExitCode); log is $buildLog" }
             $script:buildCompleted = $true
         }
         Invoke-Compose @('config','--quiet') | Out-Null
@@ -509,8 +518,8 @@ function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Rep
         throw
     } finally {
         if ($seriesStarted) { try { Stop-RttSeries } catch { } }
-        & $script:dockerPath compose -p $script:projectName -f $script:composeFile down --remove-orphans 2>$null | Out-Null
-        & $script:dockerPath rm -f "$script:projectName-probe" 2>$null | Out-Null
+        & { $ErrorActionPreference = 'Continue'; & $script:dockerPath compose -p $script:projectName -f $script:composeFile down --remove-orphans 2>$null | Out-Null }
+        & { $ErrorActionPreference = 'Continue'; & $script:dockerPath rm -f "$script:projectName-probe" 2>$null | Out-Null }
         if (Test-Path -LiteralPath $tempRoot) {
             $resolvedTemp = (Resolve-Path -LiteralPath $env:TEMP).Path.TrimEnd('\') + '\'
             $resolvedRoot = (Resolve-Path -LiteralPath $tempRoot).Path
