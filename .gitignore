@@ -45,3 +45,9 @@ build/
 .DS_Store
 /.env*.ps1
 !/.env.example.ps1
+
+# Stage 4b per-run evidence: keep run logs tracked, but continue ignoring Docker build logs
+!results/salc/*/
+!results/salc/*/client.log
+!results/salc/*/node*.log
+!results/salc/*/recovery-probe.log

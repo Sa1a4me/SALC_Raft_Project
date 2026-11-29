@@ -82,7 +82,7 @@ public final class SalcBenchmark {
         try (RaftClient client = RaftClientFactory.create();
              BufferedWriter raw = Files.newBufferedWriter(rawPath, StandardCharsets.UTF_8,
                      StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-            raw.write("mode,workload,condition,run,sequence,operation,start_utc,end_utc,latency_ms,success,value,recovery_ms\n");
+            raw.write("mode,workload,condition,run,sequence,operation,start_utc,end_utc,latency_ms,success,value,main_workload_first_success_after_kill_ms\n");
             for (int i = 0; i < KEY_COUNT; i++) {
                 String key = prefix + "key-" + i;
                 String value = i == 0 ? persistedValue : "seed-" + id + "-" + i;
@@ -148,7 +148,7 @@ public final class SalcBenchmark {
             writeSummary(summaryPath, mode, workload, condition, run, getLatenciesMs,
                     successes, errors, measureNanos, killAt, recoveryMs);
             System.out.printf(Locale.ROOT, "Samples: %s%nSummary: %s%nGET mean/p50/p95: %.3f/%.3f/%.3f ms; "
-                            + "throughput=%.2f req/s; errors=%d; recovery_ms=%s%n",
+                            + "throughput=%.2f req/s; errors=%d; main_workload_first_success_after_kill_ms=%s%n",
                     rawPath, summaryPath, mean(getLatenciesMs), percentile(getLatenciesMs, 0.50),
                     percentile(getLatenciesMs, 0.95), successes / (measureNanos / 1_000_000_000.0), errors,
                     recoveryMs == null ? "not measured" : String.format(Locale.ROOT, "%.3f", recoveryMs));
@@ -288,7 +288,7 @@ public final class SalcBenchmark {
         try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
             writer.write("mode,workload,condition,run,seed,get_successes,error_count,throughput_req_s,"
-                    + "get_mean_ms,get_p50_ms,get_p95_ms,kill_timestamp_utc,recovery_ms,lease_read_ratio\n");
+                    + "get_mean_ms,get_p50_ms,get_p95_ms,kill_timestamp_utc,main_workload_first_success_after_kill_ms,lease_read_ratio\n");
             writer.write(String.join(",", mode, workload, condition, Integer.toString(run), Long.toString(SEED),
                     Long.toString(getLatencies.size()), Long.toString(errors),
                     String.format(Locale.ROOT, "%.3f", successes / (elapsedNanos / 1_000_000_000.0)),

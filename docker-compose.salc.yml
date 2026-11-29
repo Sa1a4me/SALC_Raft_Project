@@ -80,6 +80,19 @@ services:
     depends_on: [node2]
     command: ["sleep", "infinity"]
 
+  probe:
+    image: salc-stage4:local
+    environment:
+      RAFT_PEERS: "node0@node0:19870,node1@node1:19871,node2@node2:19872"
+      RAFT_READ_MODE: "${RAFT_READ_MODE:-B1}"
+    volumes:
+      - type: bind
+        source: "${SALC_CONTROL_ROOT}"
+        target: /control
+      - type: bind
+        source: "${SALC_M2_ROOT}"
+        target: /root/.m2/repository
+
   benchmark:
     image: salc-stage4:local
     entrypoint: ["mvn", "-q", "compile", "exec:java", "-Dexec.mainClass=org.example.client.SalcBenchmark", "-Dsalc.outputDir=/out"]
@@ -99,4 +112,3 @@ services:
       - type: bind
         source: "${SALC_M2_ROOT}"
         target: /root/.m2/repository
-        read_only: true
