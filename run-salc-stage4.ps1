@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateSet('check', 'kill-check', 'trace-check', 'phase1', 'phase2', 'stop')]
     [string]$Plan = 'check'
 )
@@ -371,7 +371,7 @@ function Start-RecoveryProbe([string]$ControlName, [string]$ControlPath) {
         '-q','compile','exec:java','-Dexec.mainClass=org.example.client.SalcRecoveryProbe',"-Dexec.args=/control/$ControlName")
     $output = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath @args 2>&1 }
     if ($LASTEXITCODE -ne 0) { throw "Could not start recovery probe: $($output -join ' ')" }
-    $ready = Join-Path $ControlPath 'probe-ready.txt'; $deadline = [DateTimeOffset]::UtcNow.AddSeconds(45)
+    $ready = Join-Path $ControlPath 'probe-ready.txt'; $deadline = [DateTimeOffset]::UtcNow.AddSeconds(150)
     while (-not (Test-Path -LiteralPath $ready) -and [DateTimeOffset]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
     if (-not (Test-Path -LiteralPath $ready)) { throw 'Recovery probe did not start.' }
 }
