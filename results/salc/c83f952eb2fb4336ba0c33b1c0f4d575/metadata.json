@@ -1,0 +1,24 @@
+{
+  "runId": "c83f952eb2fb4336ba0c33b1c0f4d575",
+  "runKey": "B3|90-10|leader-kill|repeat=3|warmup=50|samples=300|delay=0",
+  "mode": "B3",
+  "workload": "90-10",
+  "condition": "leader-kill",
+  "repeat": 3,
+  "sourceGitCommit": "224d6849857c96472cf45f7a16227eb60a2362f0",
+  "sourceWorkingTreeDirty": true,
+  "resultStatus": "failed",
+  "validity": "unknown",
+  "failure": "Benchmark exited 1; inspect C:\\Users\\eldos\\IdeaProjects\\SALC_Raft_Project\\results\\salc\\c83f952eb2fb4336ba0c33b1c0f4d575\\client.log",
+  "startedUtc": "2026-11-30T07:54:43.3010995+00:00",
+  "failedUtc": "2026-11-30T07:56:16.1890104+00:00",
+  "targetDelayOneWayMs": 0,
+  "clientSettings": {
+    "benchmarkRequestTimeoutMs": 5000,
+    "benchmarkRetryMaxAttempts": 8,
+    "benchmarkRetrySleepMs": 500,
+    "recoveryProbeIntervalMs": 100,
+    "recoveryProbeTimeoutMs": 500,
+    "recoveryProbeRetryPolicy": "retryForeverWithSleep(100ms)"
+  }
+}

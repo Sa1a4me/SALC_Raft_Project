@@ -1,0 +1,5 @@
+command: docker compose -p salc4b5105c6b6 -f C:\Users\eldos\IdeaProjects\SALC_Raft_Project\docker-compose.salc.yml run -d -T --name salc4b5105c6b6-probe --no-deps --entrypoint mvn probe -q compile exec:java -Dexec.mainClass=org.example.client.SalcRecoveryProbe -Dexec.args=/control/5105c6b66bdb4f73963dab5cad2a2c02
+exit_code: 0
+ Container salc4b5105c6b6-probe Creating 
+ Container salc4b5105c6b6-probe Created 
+c9cff18b4635f1da90fcb888d635a16fa06163c2fa17628edc99b559892d1ba7

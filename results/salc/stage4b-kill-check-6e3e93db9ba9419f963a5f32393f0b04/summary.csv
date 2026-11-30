@@ -1,0 +1,4 @@
+"runId","mode","workload","condition","repeat","meanGetMs","p95GetMs","errors","termChanged","valid","invalidReason"
+"1dc32fd0c810434eb32287eef6207109","B1","90-10","leader-kill","1","108.913","75.781","0","True","True",
+"ee15cf4a27f84b5495063e6b881a056d","B2","90-10","leader-kill","1","112.255","17.069","0","True","True",
+"0ab77d32d04f4fd6afd88a7ecb696dae","B3","90-10","leader-kill","1","103.202","9.753","0","True","True",

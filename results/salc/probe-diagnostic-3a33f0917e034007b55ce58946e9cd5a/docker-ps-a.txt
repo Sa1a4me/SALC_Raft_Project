@@ -1,0 +1,3 @@
+CONTAINER ID                                                       IMAGE               COMMAND                                                                                                                                  CREATED          STATUS          PORTS     NAMES
+281689a9366f9a468ec23187a1c92230a91d9f627ee8d69aa286482cc278e23b   salc-stage4:local   "mvn -q compile exec:java -Dexec.mainClass=org.example.client.SalcRecoveryProbe -Dexec.args=/control/3a33f0917e034007b55ce58946e9cd5a"   14 seconds ago   Up 13 seconds             salc4bdiag3a33f0917e034007b55ce58946e9cd5a-probe
+

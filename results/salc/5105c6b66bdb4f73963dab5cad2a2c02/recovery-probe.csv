@@ -1,0 +1,2 @@
+kill_timestamp_utc,first_success_utc,recovery_ms,interval_ms,timeout_ms,retry_policy
+2026-11-30T08:30:16.786347Z,2026-11-30T08:30:17.212028187Z,425.681,100,500,retryForeverWithSleep_100ms

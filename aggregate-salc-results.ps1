@@ -28,12 +28,38 @@ function Get-Median([double[]]$Values) {
 }
 
 function Format-Number([object]$Value) { if ($null -eq $Value) { return "" }; return ([double]$Value).ToString("0.###",$culture) }
+$candidates = [Collections.Generic.List[object]]::new()
 foreach ($folder in Get-ChildItem -LiteralPath $ResultsRoot -Directory) {
     $metadataPath = Join-Path $folder.FullName 'metadata.json'
     if (-not (Test-Path -LiteralPath $metadataPath)) { continue }
     try { $meta = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json } catch { continue }
     if (-not $meta.mode -or -not $meta.workload -or -not $meta.condition) { continue }
-    if (-not $IncludeSmokeRuns -and $meta.plan -notin @('phase1','phase2','full')) { continue }
+    $isFullRun = $meta.runKey -match 'warmup=\d+\|samples=300\|'
+    if (-not $IncludeSmokeRuns -and $meta.plan -notin @('phase1','phase2','full') -and -not $isFullRun) { continue }
+    $runStamp = $meta.timestampsUtc.runEnd
+    if (-not $runStamp) { $runStamp = $meta.failedUtc }
+    if (-not $runStamp) { $runStamp = $meta.startedUtc }
+    if (-not $runStamp) { $runStamp = $folder.LastWriteTimeUtc.ToString('o') }
+    $dedupeKey = if ($meta.runKey) { [string]$meta.runKey } else { [string]$meta.runId }
+    $candidates.Add([pscustomobject]@{ folder=$folder; meta=$meta; dedupeKey=$dedupeKey; runStamp=$runStamp })
+}
+
+# A repeat may have several failed attempts before it completes. Aggregate one
+# final valid attempt per runKey; if none is valid, retain the latest attempt
+# so failed or invalid planned repeats remain visible in the counts.
+$selectedRuns = [Collections.Generic.List[object]]::new()
+foreach ($group in ($candidates | Group-Object dedupeKey)) {
+    $validAttempts = @($group.Group | Where-Object {
+        $_.meta.resultStatus -eq 'completed' -and $_.meta.validity -eq 'valid'
+    })
+    $pool = if ($validAttempts.Count) { $validAttempts } else { @($group.Group) }
+    $selected = $pool | Sort-Object { [DateTimeOffset]::Parse($_.runStamp, $culture).UtcDateTime } | Select-Object -Last 1
+    $selectedRuns.Add($selected)
+}
+
+foreach ($candidate in $selectedRuns) {
+    $folder = $candidate.folder
+    $meta = $candidate.meta
     $key = "$($meta.mode)|$($meta.workload)|$($meta.condition)"
     $isInvalid = ($meta.resultStatus -in @('failed','invalid')) -or ($meta.validity -eq 'invalid')
     if (-not $isInvalid -and $meta.condition -ne 'leader-kill' -and $meta.termReport.higherTermObservedDuringCondition) { $isInvalid = $true }

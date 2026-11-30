@@ -1,0 +1,13 @@
+[ERROR] Failed to execute goal org.codehaus.mojo:exec-maven-plugin:3.5.0:java (default-cli) on project SALC_Raft_Project: An exception occurred while executing the Java class. Restarted node did not rejoin with persisted data.: Failed RaftClientRequest:client-473F335BC64C->node0@group-ABB3109A44C1, cid=391, seq=null, StaleRead(127), Message:GET	c3RhZ2...(length=71) for 8 attempts with RetryLimited(maxAttempts=8, sleepTime=500ms): java.util.concurrent.RejectedExecutionException: Task java.util.concurrent.CompletableFuture$AsyncSupply@34beb842 rejected from java.util.concurrent.ThreadPoolExecutor@75e3bce6[Terminated, pool size = 0, active threads = 0, queued tasks = 0, completed tasks = 18] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException
+
+ Container salc4b02d1b420-bench Creating 
+ Container salc4b02d1b420-bench Created 
+Nov 30, 2026 8:10:22 AM org.apache.ratis.thirdparty.io.grpc.netty.TcpMetrics loadEpollInfo
+INFO: Epoll available during static init of TcpMetrics:true
+

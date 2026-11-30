@@ -1,0 +1,145 @@
+{
+  "runId": "70cfad3d679340b9980c038300cf5ac7",
+  "runKey": "B1|90-10|leader-kill|repeat=1|warmup=50|samples=60|delay=0",
+  "plan": "probe-check",
+  "mode": "B1",
+  "workload": "90-10",
+  "condition": "leader-kill",
+  "repeat": 1,
+  "validity": "valid",
+  "invalidReason": null,
+  "warmupRequests": 50,
+  "measuredRequests": 60,
+  "targetDelayOneWayMs": 0,
+  "expectedInterNodeRttMs": 0,
+  "sourceGitCommit": "224d6849857c96472cf45f7a16227eb60a2362f0",
+  "sourceWorkingTreeDirty": true,
+  "timestampsUtc": {
+    "runStart": "2026-11-30T07:33:42.0441845+00:00",
+    "conditionApplied": "2026-11-30T07:34:04.2380079+00:00",
+    "measureStart": "2026-11-30T07:34:31.9719965+00:00",
+    "measureEnd": "2026-11-30T07:34:39.2365579+00:00",
+    "runEnd": "2026-11-30T07:34:51.6722115+00:00"
+  },
+  "clientSettings": {
+    "benchmarkRequestTimeoutMs": 5000,
+    "benchmarkRetryMaxAttempts": 8,
+    "benchmarkRetrySleepMs": 500,
+    "recoveryProbeIntervalMs": 100,
+    "recoveryProbeTimeoutMs": 500,
+    "recoveryProbeRetryPolicy": "retryForeverWithSleep(100ms)"
+  },
+  "serverReadSettings": [
+    "[2026-11-30 07:33:54.802 Z] node0 read settings: mode=B1 option=LINEARIZABLE leaseEnabled=false leaseRatio=0.900 rpcTimeoutMin=150ms leaseMs=0",
+    "[2026-11-30 07:33:54.576 Z] node1 read settings: mode=B1 option=LINEARIZABLE leaseEnabled=false leaseRatio=0.900 rpcTimeoutMin=150ms leaseMs=0",
+    "[2026-11-30 07:33:54.584 Z] node2 read settings: mode=B1 option=LINEARIZABLE leaseEnabled=false leaseRatio=0.900 rpcTimeoutMin=150ms leaseMs=0"
+  ],
+  "rttBefore": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.09
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.099
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.085
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.1
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.088
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.087
+    }
+  ],
+  "rttAfter": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.085
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.086
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.092
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.088
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.095
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.091
+    }
+  ],
+  "termReport": {
+    "baselineTerm": 1.0,
+    "termsObservedDuringCondition": [
+      1,
+      2
+    ],
+    "higherTermObservedDuringCondition": true,
+    "termChangeCountDuringCondition": 1
+  },
+  "dockerEngineVersion": "29.8.2",
+  "getMeanMs": "108.446",
+  "getP95Ms": "112.644",
+  "errorCount": "0",
+  "throughputReqS": "8.253",
+  "resultStatus": "completed",
+  "killTimestampUtc": "2026-11-30T07:34:33.1335427+00:00",
+  "killedNode": 1,
+  "clientProbeRecovery": {
+    "kill_timestamp_utc": "2026-11-30T07:34:33.133542700Z",
+    "first_success_utc": "2026-11-30T07:34:36.899023142Z",
+    "recovery_ms": "3765.480",
+    "interval_ms": "100",
+    "timeout_ms": "500",
+    "retry_policy": "retryForeverWithSleep_100ms"
+  },
+  "serverRecovery": {
+    "firstObservedLeaderChangeUtc": "2026-11-30T07:34:33.5860000+00:00",
+    "observer": "node0",
+    "newLeader": "node0",
+    "term": 2,
+    "recoveryMs": 452.457
+  }
+}

@@ -1,0 +1,1 @@
+Benchmark exited 1; inspect C:\Users\eldos\IdeaProjects\SALC_Raft_Project\results\salc\c83f952eb2fb4336ba0c33b1c0f4d575\client.log

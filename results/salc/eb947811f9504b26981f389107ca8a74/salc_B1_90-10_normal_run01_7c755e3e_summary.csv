@@ -1,0 +1,2 @@
+mode,workload,condition,run,seed,get_successes,error_count,throughput_req_s,get_mean_ms,get_p50_ms,get_p95_ms,kill_timestamp_utc,main_workload_first_success_after_kill_ms,lease_read_ratio,persistence_check,persistence_check_reason
+B1,90-10,normal,1,4162026,9,0,27.105,33.139,4.371,132.000,,,not-observable,not_run,""

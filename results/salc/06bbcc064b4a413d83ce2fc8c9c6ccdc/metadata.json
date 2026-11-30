@@ -1,0 +1,24 @@
+{
+  "runId": "06bbcc064b4a413d83ce2fc8c9c6ccdc",
+  "runKey": "B1|90-10|leader-kill|repeat=1|warmup=50|samples=300|delay=0",
+  "mode": "B1",
+  "workload": "90-10",
+  "condition": "leader-kill",
+  "repeat": 1,
+  "sourceGitCommit": "224d6849857c96472cf45f7a16227eb60a2362f0",
+  "sourceWorkingTreeDirty": true,
+  "resultStatus": "failed",
+  "validity": "unknown",
+  "failure": "Recovery probe did not start.",
+  "startedUtc": "2026-11-30T07:10:27.3897824+00:00",
+  "failedUtc": "2026-11-30T07:13:34.3483335+00:00",
+  "targetDelayOneWayMs": 0,
+  "clientSettings": {
+    "benchmarkRequestTimeoutMs": 5000,
+    "benchmarkRetryMaxAttempts": 8,
+    "benchmarkRetrySleepMs": 500,
+    "recoveryProbeIntervalMs": 100,
+    "recoveryProbeTimeoutMs": 500,
+    "recoveryProbeRetryPolicy": "retryForeverWithSleep(100ms)"
+  }
+}

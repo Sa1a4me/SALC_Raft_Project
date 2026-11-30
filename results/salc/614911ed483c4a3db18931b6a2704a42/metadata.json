@@ -1,0 +1,144 @@
+{
+  "runId": "614911ed483c4a3db18931b6a2704a42",
+  "runKey": "B1|90-10|leader-kill|repeat=3|warmup=50|samples=300|delay=0",
+  "plan": "phase2",
+  "mode": "B1",
+  "workload": "90-10",
+  "condition": "leader-kill",
+  "repeat": 3,
+  "validity": "valid",
+  "invalidReason": null,
+  "warmupRequests": 50,
+  "measuredRequests": 300,
+  "targetDelayOneWayMs": 0,
+  "expectedInterNodeRttMs": 0,
+  "sourceGitCommit": "224d6849857c96472cf45f7a16227eb60a2362f0",
+  "sourceWorkingTreeDirty": true,
+  "timestampsUtc": {
+    "runStart": "2026-11-30T07:51:55.9874427+00:00",
+    "conditionApplied": "2026-11-30T07:52:18.2667851+00:00",
+    "measureStart": "2026-11-30T07:52:43.7720373+00:00",
+    "measureEnd": "2026-11-30T07:52:52.8501142+00:00",
+    "runEnd": "2026-11-30T07:53:15.6208064+00:00"
+  },
+  "clientSettings": {
+    "benchmarkRequestTimeoutMs": 5000,
+    "benchmarkRetryMaxAttempts": 8,
+    "benchmarkRetrySleepMs": 500,
+    "recoveryProbeIntervalMs": 100,
+    "recoveryProbeTimeoutMs": 500,
+    "recoveryProbeRetryPolicy": "retryForeverWithSleep(100ms)"
+  },
+  "serverReadSettings": [
+    "[2026-11-30 07:52:08.404 Z] node0 read settings: mode=B1 option=LINEARIZABLE leaseEnabled=false leaseRatio=0.900 rpcTimeoutMin=150ms leaseMs=0",
+    "[2026-11-30 07:52:08.798 Z] node1 read settings: mode=B1 option=LINEARIZABLE leaseEnabled=false leaseRatio=0.900 rpcTimeoutMin=150ms leaseMs=0",
+    "[2026-11-30 07:52:08.409 Z] node2 read settings: mode=B1 option=LINEARIZABLE leaseEnabled=false leaseRatio=0.900 rpcTimeoutMin=150ms leaseMs=0"
+  ],
+  "rttBefore": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.118
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.084
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.086
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.083
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.068
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.092
+    }
+  ],
+  "rttAfter": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.1
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.069
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.123
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.114
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.111
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.129
+    }
+  ],
+  "termReport": {
+    "baselineTerm": 1.0,
+    "termsObservedDuringCondition": [
+      2
+    ],
+    "higherTermObservedDuringCondition": true,
+    "termChangeCountDuringCondition": 1
+  },
+  "dockerEngineVersion": "29.8.2",
+  "getMeanMs": "26.216",
+  "getP95Ms": "16.244",
+  "errorCount": "0",
+  "throughputReqS": "33.032",
+  "resultStatus": "completed",
+  "killTimestampUtc": "2026-11-30T07:52:45.8999901+00:00",
+  "killedNode": 0,
+  "clientProbeRecovery": {
+    "kill_timestamp_utc": "2026-11-30T07:52:45.899990100Z",
+    "first_success_utc": "2026-11-30T07:52:53.209187685Z",
+    "recovery_ms": "7309.198",
+    "interval_ms": "100",
+    "timeout_ms": "500",
+    "retry_policy": "retryForeverWithSleep_100ms"
+  },
+  "serverRecovery": {
+    "firstObservedLeaderChangeUtc": "2026-11-30T07:52:46.4370000+00:00",
+    "observer": "node1",
+    "newLeader": "node2",
+    "term": 2,
+    "recoveryMs": 537.01
+  }
+}

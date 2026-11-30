@@ -1,0 +1,147 @@
+{
+  "runId": "897e2550d0a840d09c049a01729c6aca",
+  "runKey": "B2|90-10|leader-kill|repeat=5|warmup=50|samples=300|delay=0",
+  "plan": "phase2",
+  "mode": "B2",
+  "workload": "90-10",
+  "condition": "leader-kill",
+  "repeat": 5,
+  "validity": "valid",
+  "invalidReason": null,
+  "warmupRequests": 50,
+  "measuredRequests": 300,
+  "targetDelayOneWayMs": 0,
+  "expectedInterNodeRttMs": 0,
+  "sourceGitCommit": "224d6849857c96472cf45f7a16227eb60a2362f0",
+  "sourceWorkingTreeDirty": true,
+  "timestampsUtc": {
+    "runStart": "2026-11-30T09:08:08.6448386+00:00",
+    "conditionApplied": "2026-11-30T09:08:28.4666499+00:00",
+    "measureStart": "2026-11-30T09:08:53.1273635+00:00",
+    "measureEnd": "2026-11-30T09:09:01.6486260+00:00",
+    "runEnd": "2026-11-30T09:09:31.0862709+00:00"
+  },
+  "clientSettings": {
+    "benchmarkRequestTimeoutMs": 5000,
+    "benchmarkRetryMaxAttempts": 8,
+    "benchmarkRetrySleepMs": 500,
+    "recoveryProbeIntervalMs": 100,
+    "recoveryProbeTimeoutMs": 500,
+    "recoveryProbeRetryPolicy": "retryForeverWithSleep(100ms)"
+  },
+  "serverReadSettings": [
+    "[2026-11-30 09:08:19.723 Z] node0 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30",
+    "[2026-11-30 09:08:18.553 Z] node1 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30",
+    "[2026-11-30 09:08:18.493 Z] node2 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30"
+  ],
+  "rttBefore": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.108
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.099
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.102
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.102
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.096
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.11
+    }
+  ],
+  "rttAfter": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.096
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.105
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.095
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.114
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.099
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.106
+    }
+  ],
+  "termReport": {
+    "baselineTerm": 1.0,
+    "termsObservedDuringCondition": [
+      1,
+      2
+    ],
+    "higherTermObservedDuringCondition": true,
+    "termChangeCountDuringCondition": 1
+  },
+  "dockerEngineVersion": "29.8.2",
+  "getMeanMs": "25.766",
+  "getP95Ms": "5.542",
+  "errorCount": "0",
+  "throughputReqS": "35.178",
+  "resultStatus": "completed",
+  "killTimestampUtc": "2026-11-30T09:08:54.7846603+00:00",
+  "killedNode": 1,
+  "clientProbeRecovery": {
+    "kill_timestamp_utc": "2026-11-30T09:08:54.784660300Z",
+    "first_success_utc": "2026-11-30T09:09:02.101676293Z",
+    "recovery_ms": "7317.016",
+    "interval_ms": "100",
+    "timeout_ms": "500",
+    "retry_policy": "retryForeverWithSleep_100ms"
+  },
+  "serverRecovery": {
+    "firstObservedLeaderChangeUtc": "2026-11-30T09:08:55.2160000+00:00",
+    "observer": "node0",
+    "newLeader": "node0",
+    "term": 2,
+    "recoveryMs": 431.34
+  },
+  "persistenceCheck": "failed",
+  "persistenceCheckReason": "IOException: Restarted node did not rejoin with persisted data within 20 seconds."
+}

@@ -1,0 +1,144 @@
+{
+  "runId": "ee15cf4a27f84b5495063e6b881a056d",
+  "runKey": "B2|90-10|leader-kill|repeat=1|warmup=50|samples=60|delay=0",
+  "plan": "kill-check",
+  "mode": "B2",
+  "workload": "90-10",
+  "condition": "leader-kill",
+  "repeat": 1,
+  "validity": "valid",
+  "invalidReason": null,
+  "warmupRequests": 50,
+  "measuredRequests": 60,
+  "targetDelayOneWayMs": 0,
+  "expectedInterNodeRttMs": 0,
+  "sourceGitCommit": "224d6849857c96472cf45f7a16227eb60a2362f0",
+  "sourceWorkingTreeDirty": true,
+  "timestampsUtc": {
+    "runStart": "2026-11-30T07:37:35.2655077+00:00",
+    "conditionApplied": "2026-11-30T07:37:57.3330192+00:00",
+    "measureStart": "2026-11-30T07:38:21.7314824+00:00",
+    "measureEnd": "2026-11-30T07:38:28.6248407+00:00",
+    "runEnd": "2026-11-30T07:38:40.1476540+00:00"
+  },
+  "clientSettings": {
+    "benchmarkRequestTimeoutMs": 5000,
+    "benchmarkRetryMaxAttempts": 8,
+    "benchmarkRetrySleepMs": 500,
+    "recoveryProbeIntervalMs": 100,
+    "recoveryProbeTimeoutMs": 500,
+    "recoveryProbeRetryPolicy": "retryForeverWithSleep(100ms)"
+  },
+  "serverReadSettings": [
+    "[2026-11-30 07:37:47.858 Z] node0 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30",
+    "[2026-11-30 07:37:48.044 Z] node1 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30",
+    "[2026-11-30 07:37:47.859 Z] node2 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30"
+  ],
+  "rttBefore": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.108
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.11
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.118
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.117
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.107
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.125
+    }
+  ],
+  "rttAfter": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.06
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.121
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.108
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.19.0.3",
+      "averageRttMs": 0.133
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.19.0.2",
+      "averageRttMs": 0.103
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.19.0.4",
+      "averageRttMs": 0.144
+    }
+  ],
+  "termReport": {
+    "baselineTerm": 2.0,
+    "termsObservedDuringCondition": [
+      3
+    ],
+    "higherTermObservedDuringCondition": true,
+    "termChangeCountDuringCondition": 1
+  },
+  "dockerEngineVersion": "29.8.2",
+  "getMeanMs": "112.255",
+  "getP95Ms": "17.069",
+  "errorCount": "0",
+  "throughputReqS": "8.693",
+  "resultStatus": "completed",
+  "killTimestampUtc": "2026-11-30T07:38:22.4455317+00:00",
+  "killedNode": 0,
+  "clientProbeRecovery": {
+    "kill_timestamp_utc": "2026-11-30T07:38:22.445531700Z",
+    "first_success_utc": "2026-11-30T07:38:29.767327753Z",
+    "recovery_ms": "7321.796",
+    "interval_ms": "100",
+    "timeout_ms": "500",
+    "retry_policy": "retryForeverWithSleep_100ms"
+  },
+  "serverRecovery": {
+    "firstObservedLeaderChangeUtc": "2026-11-30T07:38:22.9330000+00:00",
+    "observer": "node1",
+    "newLeader": "node1",
+    "term": 3,
+    "recoveryMs": 487.468
+  }
+}

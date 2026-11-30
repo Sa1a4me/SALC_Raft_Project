@@ -1,0 +1,87 @@
+Nov 30, 2026 7:51:19 AM org.apache.ratis.thirdparty.io.grpc.netty.TcpMetrics loadEpollInfo
+INFO: Epoll available during static init of TcpMetrics:true
+[grpc-default-executor-0] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node2@group-ABB3109A44C1, cid=127, seq=127, RO, Message:GET	X19zYW...(length=35)
+java.util.concurrent.CompletionException: java.io.IOException: org.apache.ratis.thirdparty.io.grpc.StatusRuntimeException: UNAVAILABLE: io exception
+	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:332)
+	at java.base/java.util.concurrent.CompletableFuture.completeThrowable(CompletableFuture.java:347)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:708)
+	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
+	at java.base/java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2194)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.completeReplyExceptionally(GrpcClientProtocolClient.java:409)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.access$000(GrpcClientProtocolClient.java:308)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers$1.onError(GrpcClientProtocolClient.java:339)
+	at org.apache.ratis.thirdparty.io.grpc.stub.ClientCalls$StreamObserverToCallListenerAdapter.onClose(ClientCalls.java:581)
+	at org.apache.ratis.thirdparty.io.grpc.PartialForwardingClientCallListener.onClose(PartialForwardingClientCallListener.java:39)
+	at org.apache.ratis.thirdparty.io.grpc.ForwardingClientCallListener.onClose(ForwardingClientCallListener.java:23)
+	at org.apache.ratis.grpc.metrics.intercept.client.MetricClientCallListener.onClose(MetricClientCallListener.java:47)
+	at org.apache.ratis.thirdparty.io.grpc.internal.DelayedClientCall$DelayedListener$3.run(DelayedClientCall.java:553)
+	at org.apache.ratis.thirdparty.io.grpc.internal.DelayedClientCall$DelayedListener.delayOrExecute(DelayedClientCall.java:482)
+	at org.apache.ratis.thirdparty.io.grpc.internal.DelayedClientCall$DelayedListener.onClose(DelayedClientCall.java:537)
+	at org.apache.ratis.thirdparty.io.grpc.internal.ClientCallImpl.closeObserver(ClientCallImpl.java:566)
+	at org.apache.ratis.thirdparty.io.grpc.internal.ClientCallImpl.access$100(ClientCallImpl.java:72)
+	at org.apache.ratis.thirdparty.io.grpc.internal.ClientCallImpl$ClientStreamListenerImpl$1StreamClosed.runInternal(ClientCallImpl.java:734)
+	at org.apache.ratis.thirdparty.io.grpc.internal.ClientCallImpl$ClientStreamListenerImpl$1StreamClosed.runInContext(ClientCallImpl.java:715)
+	at org.apache.ratis.thirdparty.io.grpc.internal.ContextRunnable.run(ContextRunnable.java:37)
+	at org.apache.ratis.thirdparty.io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.io.IOException: org.apache.ratis.thirdparty.io.grpc.StatusRuntimeException: UNAVAILABLE: io exception
+	at org.apache.ratis.grpc.GrpcUtil.unwrapException(GrpcUtil.java:117)
+	at org.apache.ratis.grpc.GrpcUtil.unwrapIOException(GrpcUtil.java:179)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers$1.onError(GrpcClientProtocolClient.java:338)
+	... 16 more
+Caused by: org.apache.ratis.thirdparty.io.grpc.StatusRuntimeException: UNAVAILABLE: io exception
+	at org.apache.ratis.thirdparty.io.grpc.Status.asRuntimeException(Status.java:532)
+	... 16 more
+Caused by: org.apache.ratis.thirdparty.io.netty.channel.unix.Errors$NativeIoException: recvAddress(..) failed with error(-104): Connection reset by peer
+[timer7] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node1@group-ABB3109A44C1, cid=127, seq=127(1st), RO, Message:GET	X19zYW...(length=35)
+Probe recovered at 2026-11-30T07:51:34.592077174Z (3937.814 ms after kill)
+java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.TimeoutIOException: client-24BDE65AE3A0->node1 request #127 timeout 500ms
+	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:332)
+	at java.base/java.util.concurrent.CompletableFuture.completeThrowable(CompletableFuture.java:347)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:708)
+	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
+	at java.base/java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2194)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$timeoutCheck$5(GrpcClientProtocolClient.java:388)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.handleReplyFuture(GrpcClientProtocolClient.java:393)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.timeoutCheck(GrpcClientProtocolClient.java:388)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$onNext$3(GrpcClientProtocolClient.java:381)
+	at org.apache.ratis.util.TimeoutTimer.lambda$onTimeout$2(TimeoutTimer.java:101)
+	at org.apache.ratis.util.LogUtils.runAndLog(LogUtils.java:38)
+	at org.apache.ratis.util.LogUtils$1.run(LogUtils.java:78)
+	at org.apache.ratis.util.TimeoutTimer$Task.run(TimeoutTimer.java:55)
+	at java.base/java.util.TimerThread.mainLoop(Timer.java:566)
+	at java.base/java.util.TimerThread.run(Timer.java:516)
+Caused by: org.apache.ratis.protocol.exceptions.TimeoutIOException: client-24BDE65AE3A0->node1 request #127 timeout 500ms
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$timeoutCheck$5(GrpcClientProtocolClient.java:389)
+	... 10 more
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=154, seq=154, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=154 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: org.apache.ratis.client.impl.RaftClientImpl@7a2e26c2 is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync - Failed to send request, message=Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: SlidingWindow$Client:client-24BDE65AE3A0->RAFT is closed.
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=155, seq=155, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=155 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=156, seq=156, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=156 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=157, seq=157, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=157 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=158, seq=158, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=158 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=159, seq=159, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=159 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=160, seq=160, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=160 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=161, seq=161, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=161 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=162, seq=162, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=162 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=163, seq=163, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=163 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=164, seq=164, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=164 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=165, seq=165, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=165 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=166, seq=166, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=166 caused by AlreadyClosedException
+[Thread-10] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-24BDE65AE3A0: Failed* RaftClientRequest:client-24BDE65AE3A0->node0@group-ABB3109A44C1, cid=167, seq=167, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-24BDE65AE3A0->node0: Stream close: no reply for async request cid=167 caused by AlreadyClosedException

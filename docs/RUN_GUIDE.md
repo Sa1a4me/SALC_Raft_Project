@@ -49,33 +49,23 @@ git pull --ff-only origin main
 mvn -DskipTests compile
 ```
 
-**Безопасные короткие тесты** проверяют аргумент ID узла и разбор списка адресов. Они не запускают Raft-кластер и не пишут в `results/` или `data/`:
+**Обычная команда тестов** безопасна: тесты кластера пропускаются, если не заданы нужные `RAFT_PEERS`, свободные порты `19870–19872` и новый `RAFT_DATA_ROOT` внутри системной временной папки. Поэтому без специальной настройки она проверяет только unit-тесты и не запускает узлы:
+
+```powershell
+mvn test
+```
+
+Тест кластера допускается только с адресами `127.0.0.1` на этих трёх портах и новым, ещё не существующим путём данных вне проекта. Benchmark CSV в тесте пишутся во временную папку; тесты не используют `data/cluster/` или `results/`.
+
+**Короткий набор unit-тестов** проверяет аргументы ID узла и разбор списка адресов:
 
 ```powershell
 mvn "-Dtest=MainTest,RaftConfigTest" test
 ```
 
-**Полный набор тестов** запускает в том числе `RaftClusterSmokeTest`. Этот тест пишет кластерные данные в `data/cluster/` и перезаписывает:
+Перед ручным запуском отдельного кластерного теста проверьте, что `RAFT_DATA_ROOT` указывает на новый каталог во временной папке. Уже существующий путь заставит тест пропуститься, чтобы не дописать данные к прежнему кластеру.
 
-- `results/read-benchmark-samples.csv`
-- `results/read-benchmark-latest-summary.csv`
-
-Поэтому не запускайте `mvn test` или `mvn clean test`, если хотите сохранить именно эти файлы результатов. Команда `mvn clean test` дополнительно удаляет папку сборки `target/` перед новой сборкой. Другие сохранённые файлы в `results/` полный тест не должен менять.
-
-Если полный тест уже перезаписал два указанных CSV, Git может вернуть их к последней закоммиченной версии:
-
-```powershell
-git restore -- results/read-benchmark-samples.csv results/read-benchmark-latest-summary.csv
-```
-
-Если эти файлы сначала были добавлены в индекс Git, сначала снимите их с подготовки к коммиту, затем восстановите:
-
-```powershell
-git restore --staged -- results/read-benchmark-samples.csv results/read-benchmark-latest-summary.csv
-git restore -- results/read-benchmark-samples.csv results/read-benchmark-latest-summary.csv
-```
-
-Git не восстанавливает игнорируемую папку `data/`. Не переиспользуйте её для отдельного эксперимента: задайте новый `RAFT_DATA_ROOT`. `target/` — только пересобираемые файлы, он игнорируется Git.
+`target/` содержит только пересобираемые файлы Maven и игнорируется Git. Не запускайте `mvn clean`, если хотите сохранить текущие файлы сборки.
 
 В README записан прошлый локальный результат полного набора: 9 тестов прошли. Этот результат не означает, что кластер проверен на трёх ноутбуках; тестовый кластер создаётся внутри одного Maven-процесса.
 
@@ -253,8 +243,10 @@ Windows может классифицировать VPN-адаптер как `P
 - `src/main/java/org/example/client/RaftClientFactory.java` — задаёт тайм-аут и ограниченные повторы клиента.
 - `src/main/java/org/example/client/ReplicaReadGuard.java` — экспериментальный read-your-writes по индексу записи с fallback через `sendReadOnly`; это не lease.
 - `src/main/java/org/example/client/ReadBenchmark.java` — старый небольшой benchmark двух путей чтения; его прежний ярлык `linearizable` неточен для текущей конфигурации `DEFAULT`.
+- `salc-replay.py` и `docs/SALC.md` — офлайн-оценка SALC по ранее сохранённым RTT, клиентским CSV и логам лидера; это не живое управление lease.
 - `src/test/java/MainTest.java` — проверяет разбор ID узла.
 - `src/test/java/org/example/server/RaftConfigTest.java` — проверяет список peer-адресов.
+- `src/test/java/org/example/TestClusterSafety.java` — пропускает кластерные тесты, если порты, peers или временный каталог не подходят.
 - `src/test/java/org/example/RaftClusterSmokeTest.java` — локальные сценарии key-value, отказа, quorum, снимков, восстановления и benchmark.
 - `start-node.ps1` — проверяет обязательные переменные и запускает один узел по ID.
 - `start-client.ps1` — запускает клиентские операции.

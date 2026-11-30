@@ -1,0 +1,9 @@
+Samples: /out/salc_B2_50-50_leader-kill_run05_4e20b2a7_samples.csv
+Summary: /out/salc_B2_50-50_leader-kill_run05_4e20b2a7_summary.csv
+Persistence check: failed (IOException: Restarted node did not rejoin with persisted data within 20 seconds.)
+GET mean/p50/p95: 3.997/3.487/7.486 ms; throughput=33.00 req/s; errors=0; main_workload_first_success_after_kill_ms=5939.810
+
+ Container salc4b6a4aa6c7-bench Creating 
+ Container salc4b6a4aa6c7-bench Created 
+Nov 30, 2026 9:31:23 AM org.apache.ratis.thirdparty.io.grpc.netty.TcpMetrics loadEpollInfo
+INFO: Epoll available during static init of TcpMetrics:true

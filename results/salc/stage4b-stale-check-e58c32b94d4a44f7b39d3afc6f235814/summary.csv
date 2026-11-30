@@ -1,0 +1,4 @@
+"runId","mode","workload","condition","repeat","meanGetMs","p95GetMs","errors","termChanged","valid","invalidReason"
+"eb947811f9504b26981f389107ca8a74","B1","90-10","normal","1","33.139","132.000","0","False","True",
+"4be73df059464eaa8c552d5c00e0a047","B2","90-10","normal","1","44.199","122.131","0","False","True",
+"f92589dbc6d741dd8d2818eb0cc31870","B3","90-10","normal","1","10.917","24.142","0","False","True",

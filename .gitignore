@@ -53,3 +53,5 @@ build/
 !results/salc/*/recovery-probe.log
 
 !results/salc/*/rtt-timeseries-*.log
+!results/salc/*/*.log
+results/salc/*/*docker-build*.log

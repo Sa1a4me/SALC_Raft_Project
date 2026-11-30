@@ -1,0 +1,50 @@
+Nov 30, 2026 9:07:10 AM org.apache.ratis.thirdparty.io.grpc.netty.TcpMetrics loadEpollInfo
+INFO: Epoll available during static init of TcpMetrics:true
+[timer5] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-43B498953F76: Failed* RaftClientRequest:client-43B498953F76->node2@group-ABB3109A44C1, cid=139, seq=139, RO, Message:GET	X19zYW...(length=35)
+java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.TimeoutIOException: client-43B498953F76->node2 request #139 timeout 500ms
+	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:332)
+	at java.base/java.util.concurrent.CompletableFuture.completeThrowable(CompletableFuture.java:347)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:708)
+	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
+	at java.base/java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2194)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$timeoutCheck$5(GrpcClientProtocolClient.java:388)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.handleReplyFuture(GrpcClientProtocolClient.java:393)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.timeoutCheck(GrpcClientProtocolClient.java:388)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$onNext$3(GrpcClientProtocolClient.java:381)
+	at org.apache.ratis.util.TimeoutTimer.lambda$onTimeout$2(TimeoutTimer.java:101)
+	at org.apache.ratis.util.LogUtils.runAndLog(LogUtils.java:38)
+	at org.apache.ratis.util.LogUtils$1.run(LogUtils.java:78)
+	at org.apache.ratis.util.TimeoutTimer$Task.run(TimeoutTimer.java:55)
+	at java.base/java.util.TimerThread.mainLoop(Timer.java:566)
+	at java.base/java.util.TimerThread.run(Timer.java:516)
+Caused by: org.apache.ratis.protocol.exceptions.TimeoutIOException: client-43B498953F76->node2 request #139 timeout 500ms
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$timeoutCheck$5(GrpcClientProtocolClient.java:389)
+	... 10 more
+[timer5] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-43B498953F76: Failed* RaftClientRequest:client-43B498953F76->node2@group-ABB3109A44C1, cid=140, seq=140, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-43B498953F76->node2: Stream close: no reply for async request cid=140 caused by AlreadyClosedException
+[timer5] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-43B498953F76: Failed* RaftClientRequest:client-43B498953F76->node2@group-ABB3109A44C1, cid=141, seq=141, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-43B498953F76->node2: Stream close: no reply for async request cid=141 caused by AlreadyClosedException
+[timer5] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-43B498953F76: Failed* RaftClientRequest:client-43B498953F76->node2@group-ABB3109A44C1, cid=142, seq=142, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-43B498953F76->node2: Stream close: no reply for async request cid=142 caused by AlreadyClosedException
+[timer5] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-43B498953F76: Failed* RaftClientRequest:client-43B498953F76->node2@group-ABB3109A44C1, cid=143, seq=143, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-43B498953F76->node2: Stream close: no reply for async request cid=143 caused by AlreadyClosedException
+[timer5] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-43B498953F76: Failed* RaftClientRequest:client-43B498953F76->node2@group-ABB3109A44C1, cid=144, seq=144, RO, Message:GET	X19zYW...(length=35) due to java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.AlreadyClosedException: client-43B498953F76->node2: Stream close: no reply for async request cid=144 caused by AlreadyClosedException
+[timer0] ERROR org.apache.ratis.client.impl.OrderedAsync -  client-43B498953F76: Failed* RaftClientRequest:client-43B498953F76->node0@group-ABB3109A44C1, cid=139, seq=139(1st), RO, Message:GET	X19zYW...(length=35)
+java.util.concurrent.CompletionException: org.apache.ratis.protocol.exceptions.TimeoutIOException: client-43B498953F76->node0 request #139 timeout 500ms
+	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:332)
+	at java.base/java.util.concurrent.CompletableFuture.completeThrowable(CompletableFuture.java:347)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:708)
+	at java.base/java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:510)
+Probe recovered at 2026-11-30T09:07:31.080579464Z (7532.990 ms after kill)
+	at java.base/java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2194)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$timeoutCheck$5(GrpcClientProtocolClient.java:388)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.handleReplyFuture(GrpcClientProtocolClient.java:393)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.timeoutCheck(GrpcClientProtocolClient.java:388)
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$onNext$3(GrpcClientProtocolClient.java:381)
+	at org.apache.ratis.util.TimeoutTimer.lambda$onTimeout$2(TimeoutTimer.java:101)
+	at org.apache.ratis.util.LogUtils.runAndLog(LogUtils.java:38)
+	at org.apache.ratis.util.LogUtils$1.run(LogUtils.java:78)
+	at org.apache.ratis.util.TimeoutTimer$Task.run(TimeoutTimer.java:55)
+	at java.base/java.util.TimerThread.mainLoop(Timer.java:566)
+	at java.base/java.util.TimerThread.run(Timer.java:516)
+Caused by: org.apache.ratis.protocol.exceptions.TimeoutIOException: client-43B498953F76->node0 request #139 timeout 500ms
+	at org.apache.ratis.grpc.client.GrpcClientProtocolClient$AsyncStreamObservers.lambda$timeoutCheck$5(GrpcClientProtocolClient.java:389)
+	... 10 more

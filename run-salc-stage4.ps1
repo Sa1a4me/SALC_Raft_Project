@@ -1,6 +1,7 @@
 param(
-    [ValidateSet('check', 'kill-check', 'trace-check', 'phase1', 'phase2', 'stop')]
-    [string]$Plan = 'check'
+    [ValidateSet('check', 'kill-check', 'probe-check', 'trace-check', 'retry-b3', 'stale-check', 'phase1', 'phase2', 'stop')]
+    [string]$Plan = 'check',
+    [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,6 +33,7 @@ $sourceStatus = & git -C $projectRoot status --porcelain
 $sourceTreeDirty = ($sourceStatus.Count -gt 0)
 if ($LASTEXITCODE -ne 0) { throw 'Could not read the source git commit.' }
 
+$firstRepeat = 1
 if ($Plan -eq 'check') {
     $modes = @('B1', 'B2', 'B3')
     $conditions = @('normal', 'delay25')
@@ -46,6 +48,13 @@ if ($Plan -eq 'check') {
     $runs = 1
     $warmup = 50
     $samples = 60
+} elseif ($Plan -eq 'probe-check') {
+    $modes = @('B1')
+    $conditions = @('leader-kill')
+    $workloads = @('90-10')
+    $runs = 1
+    $warmup = 50
+    $samples = 60
 } elseif ($Plan -eq 'trace-check') {
     $modes = @('B1')
     $conditions = @('normal')
@@ -53,6 +62,21 @@ if ($Plan -eq 'check') {
     $runs = 1
     $warmup = 5
     $samples = 20
+} elseif ($Plan -eq 'retry-b3') {
+    $modes = @('B3')
+    $conditions = @('leader-kill')
+    $workloads = @('90-10')
+    $firstRepeat = 3
+    $runs = 3
+    $warmup = 50
+    $samples = 300
+} elseif ($Plan -eq 'stale-check') {
+    $modes = @('B1', 'B2', 'B3')
+    $conditions = @('normal')
+    $workloads = @('90-10')
+    $runs = 1
+    $warmup = 0
+    $samples = 10
 } elseif ($Plan -eq 'phase1') {
     $modes = @('B1', 'B2', 'B3')
     $conditions = @('normal', 'delay10', 'delay25')
@@ -305,6 +329,13 @@ function Invoke-Benchmark([string]$Mode, [string]$Workload, [string]$Condition, 
     $killHandled = $false; $restartHandled = $false; $termWatchAbort = $false; $lastTermCheck = [DateTimeOffset]::MinValue
     try {
         while (-not $process.HasExited) {
+            # The recovery probe finishes as soon as it observes a successful read.
+            # Copy its evidence now, before the benchmark's later persistence check.
+            if ($Condition -eq 'leader-kill' -and (Test-Path -LiteralPath (Join-Path $ControlPath 'probe-done.txt')) -and
+                -not (Test-Path -LiteralPath (Join-Path $RunFolder 'recovery-probe.csv'))) {
+                $probeCsv = Join-Path $ControlPath 'probe-result.csv'
+                if (Test-Path -LiteralPath $probeCsv) { Copy-Item -LiteralPath $probeCsv -Destination (Join-Path $RunFolder 'recovery-probe.csv') }
+            }
             $killRequest = Join-Path $ControlPath 'kill-request.txt'
             if ((Test-Path -LiteralPath $killRequest) -and -not $killHandled) {
                 $nodeText = (Get-Content -LiteralPath $killRequest -Raw).Trim(); $nodeId = 0
@@ -367,22 +398,52 @@ function Invoke-Benchmark([string]$Mode, [string]$Workload, [string]$Condition, 
 
 function Start-RecoveryProbe([string]$ControlName, [string]$ControlPath) {
     $probeName = "$script:projectName-probe"
-    $args = @('compose','-p',$script:projectName,'-f',$script:composeFile,'run','-d','-T','--name',$probeName,'--no-deps','--entrypoint','mvn','probe',
+    $dockerArgs = @('compose','-p',$script:projectName,'-f',$script:composeFile,'run','-d','-T','--name',$probeName,'--no-deps','--entrypoint','mvn','probe',
         '-q','compile','exec:java','-Dexec.mainClass=org.example.client.SalcRecoveryProbe',"-Dexec.args=/control/$ControlName")
-    $output = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath @args 2>&1 }
-    if ($LASTEXITCODE -ne 0) { throw "Could not start recovery probe: $($output -join ' ')" }
+    [IO.File]::WriteAllLines((Join-Path $RunFolder 'recovery-probe-start.log'),
+        [string[]]@("command: docker $($dockerArgs -join ' ')", 'starting...'), [Text.UTF8Encoding]::new($false))
+    $output = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath @dockerArgs 2>&1 }
+    $startExitCode = $LASTEXITCODE
+    [IO.File]::WriteAllLines((Join-Path $RunFolder 'recovery-probe-start.log'),
+        [string[]]@("command: docker $($dockerArgs -join ' ')", "exit_code: $startExitCode") + [string[]]$output,
+        [Text.UTF8Encoding]::new($false))
+    if ($startExitCode -ne 0) { throw "Could not start recovery probe (exit $startExitCode). See recovery-probe-start.log." }
     $ready = Join-Path $ControlPath 'probe-ready.txt'; $deadline = [DateTimeOffset]::UtcNow.AddSeconds(150)
-    while (-not (Test-Path -LiteralPath $ready) -and [DateTimeOffset]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
-    if (-not (Test-Path -LiteralPath $ready)) { throw 'Recovery probe did not start.' }
+    $containerStatus = 'not found'
+    while (-not (Test-Path -LiteralPath $ready) -and [DateTimeOffset]::UtcNow -lt $deadline) {
+        $statusOutput = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath inspect --format '{{.State.Status}}' $probeName 2>&1 }
+        if ($LASTEXITCODE -eq 0) {
+            $containerStatus = ($statusOutput -join '').Trim()
+            if ($containerStatus -ne 'running') { break }
+        } else { $containerStatus = 'not found'; break }
+        Start-Sleep -Milliseconds 100
+    }
+    if (-not (Test-Path -LiteralPath $ready)) {
+        $logs = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath logs $probeName 2>&1 }
+        $logsExitCode = $LASTEXITCODE
+        [IO.File]::WriteAllLines((Join-Path $RunFolder 'recovery-probe-container.log'),
+            [string[]]@("container_status: $containerStatus", "docker_logs_exit_code: $logsExitCode") + [string[]]$logs,
+            [Text.UTF8Encoding]::new($false))
+        $ps = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath ps -a --no-trunc --filter "name=$probeName" 2>&1 }
+        [IO.File]::WriteAllLines((Join-Path $RunFolder 'recovery-probe-docker-ps.txt'),
+            [string[]]$ps, [Text.UTF8Encoding]::new($false))
+        $composeLogs = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath compose -p $script:projectName -f $script:composeFile logs --no-color probe 2>&1 }
+        [IO.File]::WriteAllLines((Join-Path $RunFolder 'recovery-probe-compose-logs.txt'),
+            [string[]]$composeLogs, [Text.UTF8Encoding]::new($false))
+        throw "Recovery probe did not create probe-ready.txt (container status: $containerStatus). Logs saved in $RunFolder."
+    }
 }
 
 function Complete-RecoveryProbe([string]$ControlPath, [string]$RunFolder) {
     $done = Join-Path $ControlPath 'probe-done.txt'; $deadline = [DateTimeOffset]::UtcNow.AddSeconds(140)
     while (-not (Test-Path -LiteralPath $done) -and [DateTimeOffset]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
     $log = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath logs "$script:projectName-probe" 2>&1 }
-    [IO.File]::WriteAllLines((Join-Path $RunFolder 'recovery-probe.log'),[string[]]$log,[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllLines((Join-Path $RunFolder 'recovery-probe-runtime.log'),[string[]]$log,[Text.UTF8Encoding]::new($false))
     if (-not (Test-Path -LiteralPath (Join-Path $ControlPath 'probe-result.csv'))) { throw 'Recovery probe did not record first success.' }
-    Copy-Item -LiteralPath (Join-Path $ControlPath 'probe-result.csv') -Destination (Join-Path $RunFolder 'recovery-probe.csv')
+    $destination = Join-Path $RunFolder 'recovery-probe.csv'
+    if (-not (Test-Path -LiteralPath $destination)) {
+        Copy-Item -LiteralPath (Join-Path $ControlPath 'probe-result.csv') -Destination $destination
+    }
 }
 
 function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Repeat,
@@ -432,6 +493,15 @@ function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Rep
         Invoke-Compose @('config','--quiet') | Out-Null
         Invoke-Compose @('up','-d','node0','node1','node2','netem0','netem1','netem2') | Out-Null
         Wait-ForCluster $Mode $ExpectedLeaseMs
+        if ($script:Plan -eq 'stale-check') {
+            $checkOutput = Invoke-Compose @('run','--rm','-T','--no-deps','--entrypoint','mvn','probe',
+                '-q','compile','exec:java','-Dexec.mainClass=org.example.client.SalcStaleReadCheck')
+            $checkPath = Join-Path $runFolder 'stale-read-check.log'
+            [IO.File]::WriteAllLines($checkPath,[string[]]$checkOutput,[Text.UTF8Encoding]::new($false))
+            if (-not ($checkOutput -match "STALE_READ_CHECK_OK mode=$Mode .*replicas=3 futureFenceRejected=true")) {
+                throw "Stale-read check did not confirm all replicas for $Mode; inspect $checkPath"
+            }
+        }
         $beforePath = Join-Path $runFolder 'network-before.txt'
         $beforeRtt = Capture-NetworkEvidence 'before-condition' $beforePath 0
         if ($TargetDelayMs -gt 0) { Set-InterNodeNetem $TargetDelayMs }
@@ -486,6 +556,14 @@ function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Rep
             $metadata['killedNode'] = $killedNode
             $metadata['clientProbeRecovery'] = Import-Csv -LiteralPath (Join-Path $runFolder 'recovery-probe.csv') | Select-Object -First 1
             $metadata['serverRecovery'] = Get-ServerRecovery $filteredLogs $killAt $killedNode
+            $metadata['persistenceCheck'] = $summary.persistence_check
+            $metadata['persistenceCheckReason'] = $summary.persistence_check_reason
+            if ($null -eq $metadata['clientProbeRecovery'] -or $null -eq $metadata['serverRecovery'].recoveryMs) {
+                $validity = 'invalid'
+                $invalidReason = 'Required client-probe or server-side recovery evidence is missing.'
+                $metadata['validity'] = $validity
+                $metadata['invalidReason'] = $invalidReason
+            }
         }
         $metadata | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $runFolder 'metadata.json') -Encoding utf8
         $summaryRows.Add([pscustomobject]@{ runId=$runId; mode=$Mode; workload=$Workload; condition=$Condition; repeat=$Repeat; meanGetMs=$summary.get_mean_ms; p95GetMs=$summary.get_p95_ms; errors=$summary.error_count; termChanged=$termReport.higherTermObservedDuringCondition; valid=($validity -eq 'valid'); invalidReason=$invalidReason })
@@ -493,6 +571,19 @@ function Run-One([string]$Mode, [string]$Workload, [string]$Condition, [int]$Rep
     } catch {
         $errorText = $_.Exception.Message
         [IO.File]::WriteAllText((Join-Path $runFolder 'failure.txt'),$errorText,[Text.UTF8Encoding]::new($false))
+        # Keep failure evidence before the per-run temporary volumes are removed.
+        foreach ($id in 0..2) {
+            $nodeOutput = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath compose -p $script:projectName -f $script:composeFile logs --no-color --timestamps "node$id" 2>&1 }
+            [IO.File]::WriteAllLines((Join-Path $runFolder "node$id-full.log"),[string[]]$nodeOutput,[Text.UTF8Encoding]::new($false))
+        }
+        $probeOutput = & { $ErrorActionPreference = 'Continue'; & $script:dockerPath logs "$script:projectName-probe" 2>&1 }
+        [IO.File]::WriteAllLines((Join-Path $runFolder 'recovery-probe-failure.log'),[string[]]$probeOutput,[Text.UTF8Encoding]::new($false))
+        foreach ($name in @('probe-result.csv','probe-ready.txt','kill-ack.txt','kill-request.txt','restart-ack.txt')) {
+            $source = Join-Path $controlPath $name
+            if (Test-Path -LiteralPath $source) {
+                Copy-Item -LiteralPath $source -Destination (Join-Path $runFolder "partial-$name") -ErrorAction SilentlyContinue
+            }
+        }
         $invalidMarker = Join-Path $controlPath 'invalid-run.txt'
         $isTermInvalid = Test-Path -LiteralPath $invalidMarker
         $isRttInvalid = $errorText -match 'Could not parse RTT|measured [0-9.]+ ms; target'
@@ -535,10 +626,10 @@ try {
         $delay = switch ($condition) { 'delay10' { 10 }; 'delay25' { 25 }; default { 0 } }
         $leaseMap = @{ B1 = 0; B2 = 30; B3 = 135 }
         foreach ($workload in $workloads) {
-            for ($repeat = 1; $repeat -le $runs; $repeat++) {
+            for ($repeat = $firstRepeat; $repeat -le $runs; $repeat++) {
                 foreach ($mode in $modes) {
                     $runKey = "$mode|$workload|$condition|repeat=$repeat|warmup=$warmup|samples=$samples|delay=$delay"
-                    if (Test-RunAlreadyCompleted $runKey) { Write-Output "Skipping completed $runKey"; continue }
+                    if ($Plan -ne 'probe-check' -and -not $Force -and (Test-RunAlreadyCompleted $runKey)) { Write-Output "Skipping completed $runKey"; continue }
                     Run-One $mode $workload $condition $repeat $warmup $samples $delay $leaseMap[$mode]
                 }
             }

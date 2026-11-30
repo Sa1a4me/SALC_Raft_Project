@@ -1,0 +1,52 @@
+PING 172.19.0.2 (172.19.0.2) 56(84) bytes of data.
+[1796023922.749634] 64 bytes from 172.19.0.2: icmp_seq=1 ttl=64 time=0.107 ms
+[1796023922.950156] 64 bytes from 172.19.0.2: icmp_seq=2 ttl=64 time=0.065 ms
+[1796023923.150993] 64 bytes from 172.19.0.2: icmp_seq=3 ttl=64 time=0.058 ms
+[1796023923.353903] 64 bytes from 172.19.0.2: icmp_seq=4 ttl=64 time=0.061 ms
+[1796023923.554319] 64 bytes from 172.19.0.2: icmp_seq=5 ttl=64 time=0.032 ms
+[1796023923.757835] 64 bytes from 172.19.0.2: icmp_seq=6 ttl=64 time=0.054 ms
+[1796023923.958364] 64 bytes from 172.19.0.2: icmp_seq=7 ttl=64 time=0.067 ms
+[1796023924.161913] 64 bytes from 172.19.0.2: icmp_seq=8 ttl=64 time=0.052 ms
+[1796023924.365873] 64 bytes from 172.19.0.2: icmp_seq=9 ttl=64 time=0.069 ms
+[1796023924.566377] 64 bytes from 172.19.0.2: icmp_seq=10 ttl=64 time=0.045 ms
+[1796023924.769864] 64 bytes from 172.19.0.2: icmp_seq=11 ttl=64 time=0.050 ms
+[1796023924.977842] 64 bytes from 172.19.0.2: icmp_seq=12 ttl=64 time=0.048 ms
+[1796023925.182034] 64 bytes from 172.19.0.2: icmp_seq=13 ttl=64 time=0.112 ms
+[1796023925.382588] 64 bytes from 172.19.0.2: icmp_seq=14 ttl=64 time=0.047 ms
+[1796023925.583036] 64 bytes from 172.19.0.2: icmp_seq=15 ttl=64 time=0.048 ms
+[1796023925.783659] 64 bytes from 172.19.0.2: icmp_seq=16 ttl=64 time=0.093 ms
+[1796023925.984343] 64 bytes from 172.19.0.2: icmp_seq=17 ttl=64 time=0.076 ms
+[1796023926.185282] 64 bytes from 172.19.0.2: icmp_seq=18 ttl=64 time=0.032 ms
+[1796023926.385985] 64 bytes from 172.19.0.2: icmp_seq=19 ttl=64 time=0.063 ms
+[1796023926.586629] 64 bytes from 172.19.0.2: icmp_seq=20 ttl=64 time=0.086 ms
+[1796023926.787717] 64 bytes from 172.19.0.2: icmp_seq=21 ttl=64 time=0.209 ms
+[1796023926.988656] 64 bytes from 172.19.0.2: icmp_seq=22 ttl=64 time=0.066 ms
+[1796023927.189869] 64 bytes from 172.19.0.2: icmp_seq=23 ttl=64 time=0.055 ms
+[1796023927.390463] 64 bytes from 172.19.0.2: icmp_seq=24 ttl=64 time=0.085 ms
+[1796023927.591409] 64 bytes from 172.19.0.2: icmp_seq=25 ttl=64 time=0.091 ms
+[1796023927.792512] 64 bytes from 172.19.0.2: icmp_seq=26 ttl=64 time=0.058 ms
+[1796023927.993823] 64 bytes from 172.19.0.2: icmp_seq=27 ttl=64 time=0.049 ms
+[1796023928.197896] 64 bytes from 172.19.0.2: icmp_seq=28 ttl=64 time=0.050 ms
+[1796023928.398202] 64 bytes from 172.19.0.2: icmp_seq=29 ttl=64 time=0.044 ms
+[1796023928.601983] 64 bytes from 172.19.0.2: icmp_seq=30 ttl=64 time=0.044 ms
+[1796023928.803230] 64 bytes from 172.19.0.2: icmp_seq=31 ttl=64 time=0.052 ms
+[1796023929.003512] 64 bytes from 172.19.0.2: icmp_seq=32 ttl=64 time=0.045 ms
+[1796023929.203893] 64 bytes from 172.19.0.2: icmp_seq=33 ttl=64 time=0.053 ms
+[1796023929.404307] 64 bytes from 172.19.0.2: icmp_seq=34 ttl=64 time=0.072 ms
+[1796023929.605319] 64 bytes from 172.19.0.2: icmp_seq=35 ttl=64 time=0.091 ms
+[1796023929.805696] 64 bytes from 172.19.0.2: icmp_seq=36 ttl=64 time=0.072 ms
+[1796023930.009913] 64 bytes from 172.19.0.2: icmp_seq=37 ttl=64 time=0.064 ms
+[1796023930.210162] 64 bytes from 172.19.0.2: icmp_seq=38 ttl=64 time=0.060 ms
+[1796023930.410601] 64 bytes from 172.19.0.2: icmp_seq=39 ttl=64 time=0.049 ms
+[1796023930.610915] 64 bytes from 172.19.0.2: icmp_seq=40 ttl=64 time=0.073 ms
+[1796023930.813957] 64 bytes from 172.19.0.2: icmp_seq=41 ttl=64 time=0.093 ms
+[1796023931.014974] 64 bytes from 172.19.0.2: icmp_seq=42 ttl=64 time=0.048 ms
+[1796023931.217868] 64 bytes from 172.19.0.2: icmp_seq=43 ttl=64 time=0.057 ms
+[1796023931.425867] 64 bytes from 172.19.0.2: icmp_seq=44 ttl=64 time=0.050 ms
+[1796023931.626304] 64 bytes from 172.19.0.2: icmp_seq=45 ttl=64 time=0.031 ms
+[1796023931.829898] 64 bytes from 172.19.0.2: icmp_seq=46 ttl=64 time=0.072 ms
+[1796023932.037855] 64 bytes from 172.19.0.2: icmp_seq=47 ttl=64 time=0.043 ms
+
+--- 172.19.0.2 ping statistics ---
+47 packets transmitted, 47 received, 0% packet loss, time 9288ms
+rtt min/avg/max/mdev = 0.031/0.064/0.209/0.028 ms

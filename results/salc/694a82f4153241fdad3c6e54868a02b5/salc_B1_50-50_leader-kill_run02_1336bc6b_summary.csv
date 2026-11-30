@@ -1,0 +1,2 @@
+mode,workload,condition,run,seed,get_successes,error_count,throughput_req_s,get_mean_ms,get_p50_ms,get_p95_ms,kill_timestamp_utc,main_workload_first_success_after_kill_ms,lease_read_ratio,persistence_check,persistence_check_reason
+B1,50-50,leader-kill,2,4162026,146,0,30.309,6.600,4.667,11.420,2026-11-30T09:16:29.595351800Z,5989.932,not-observable,failed,"IOException: Restarted node did not rejoin with persisted data within 20 seconds."
