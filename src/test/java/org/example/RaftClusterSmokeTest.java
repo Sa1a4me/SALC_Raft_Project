@@ -12,6 +12,8 @@ import org.example.client.ReadBenchmark;
 import org.example.client.ReplicaReadGuard;
 import org.example.server.RaftConfig;
 import org.example.server.RaftNode;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -32,8 +34,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class RaftClusterSmokeTest {
+    @BeforeAll
+    static void requireSafeEnvironment() {
+        SafeClusterTestEnvironment.requireSafeClusterEnvironment();
+    }
+
     @Test
-    void replicatesGuardedReadsSnapshotsAndRecovery() throws Exception {
+    void replicatesGuardedReadsSnapshotsAndRecovery(@TempDir Path testOutputDir) throws Exception {
         String key = "smoke-" + UUID.randomUUID();
         String encodedKey = encode(key);
         String encodedValue = encode("value-21");
@@ -59,8 +66,8 @@ class RaftClusterSmokeTest {
             assertEquals(1, guard.getLinearizableFallbacks());
 
             ReadBenchmark.run(client, RaftConfig.NODE_1.getId(), 30, 200,
-                    Path.of("results", "read-benchmark-samples.csv"),
-                    Path.of("results", "read-benchmark-latest-summary.csv"));
+                    testOutputDir.resolve("read-benchmark-samples.csv"),
+                    testOutputDir.resolve("read-benchmark-summary.csv"));
 
             for (RaftNode node : nodes) {
                 assertTrue(node.takeSnapshot() > 0, "Snapshot should include an applied log entry");

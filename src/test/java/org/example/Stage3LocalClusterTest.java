@@ -8,11 +8,10 @@ import org.apache.ratis.thirdparty.com.google.protobuf.ByteString;
 import org.example.client.RaftClientFactory;
 import org.example.server.RaftConfig;
 import org.example.server.RaftNode;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -27,9 +26,13 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 /** Short, isolated local smoke test; set RAFT_PEERS to a non-default port range. */
 class Stage3LocalClusterTest {
+    @BeforeAll
+    static void requireSafeEnvironment() {
+        SafeClusterTestEnvironment.requireSafeClusterEnvironment();
+    }
+
     @Test
     void putGetReplicaVerificationAndLeaderChangeWorkWithOneClient() throws Exception {
-        requireSafeTestEnvironment();
         List<RaftNode> nodes = new ArrayList<>();
         try {
             for (int id = 0; id < 3; id++) {
@@ -76,24 +79,6 @@ class Stage3LocalClusterTest {
         }
     }
 
-    private static void requireSafeTestEnvironment() {
-        String expectedPeers = "node0@127.0.0.1:19870,node1@127.0.0.1:19871,node2@127.0.0.1:19872";
-        if (!expectedPeers.equals(System.getenv("RAFT_PEERS"))) {
-            throw new IllegalStateException("Stage3LocalClusterTest requires RAFT_PEERS=" + expectedPeers);
-        }
-        String configuredRoot = System.getenv("RAFT_DATA_ROOT");
-        if (configuredRoot == null || configuredRoot.isBlank()) {
-            throw new IllegalStateException("Set RAFT_DATA_ROOT to a new directory under the system temp folder.");
-        }
-        Path root = Path.of(configuredRoot).toAbsolutePath().normalize();
-        Path temp = Path.of(System.getProperty("java.io.tmpdir")).toAbsolutePath().normalize();
-        Path project = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
-        if (!root.startsWith(temp) || root.startsWith(project) || Files.exists(root)
-                || root.toString().toLowerCase().startsWith("c:\\raftdata")) {
-            throw new IllegalStateException("RAFT_DATA_ROOT must be a new, non-existing directory under " + temp
-                    + "; refusing to start nodes with: " + root);
-        }
-    }
     private static void awaitLeader(List<RaftNode> nodes, Duration timeout) throws Exception {
         long deadline = System.nanoTime() + timeout.toNanos();
         while (System.nanoTime() < deadline) {
