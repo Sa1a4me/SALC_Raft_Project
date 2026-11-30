@@ -1,0 +1,24 @@
+﻿{
+    "runId":  "0ee343140d5543f3a531fb99e7ea92c9",
+    "runKey":  "B1|90-10|normal|repeat=1|warmup=50|samples=300|delay=0",
+    "mode":  "B1",
+    "workload":  "90-10",
+    "condition":  "normal",
+    "repeat":  1,
+    "sourceGitCommit":  "baa53fc767090ac5e362adf862fcd2cd4dbe0eee",
+    "sourceWorkingTreeDirty":  false,
+    "resultStatus":  "failed",
+    "validity":  "unknown",
+    "failure":  " Image salc-stage4:local Building ",
+    "startedUtc":  "2026-11-29T11:07:02.2066139+00:00",
+    "failedUtc":  "2026-11-29T11:07:08.9406460+00:00",
+    "targetDelayOneWayMs":  0,
+    "clientSettings":  {
+                           "benchmarkRequestTimeoutMs":  5000,
+                           "benchmarkRetryMaxAttempts":  8,
+                           "benchmarkRetrySleepMs":  500,
+                           "recoveryProbeIntervalMs":  100,
+                           "recoveryProbeTimeoutMs":  500,
+                           "recoveryProbeRetryPolicy":  "retryForeverWithSleep(100ms)"
+                       }
+}

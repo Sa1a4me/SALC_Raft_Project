@@ -1,0 +1,8 @@
+Samples: /out/salc_B1_50-50_normal_run02_6a4f0fe8_samples.csv
+Summary: /out/salc_B1_50-50_normal_run02_6a4f0fe8_summary.csv
+GET mean/p50/p95: 5.988/4.791/8.078 ms; throughput=100.11 req/s; errors=0; main_workload_first_success_after_kill_ms=not measured
+
+ Container salc4b174f2238-bench Creating 
+ Container salc4b174f2238-bench Created 
+Nov 29, 2026 2:49:18 PM org.apache.ratis.thirdparty.io.grpc.netty.TcpMetrics loadEpollInfo
+INFO: Epoll available during static init of TcpMetrics:true

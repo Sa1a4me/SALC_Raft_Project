@@ -1,0 +1,125 @@
+{
+  "runId": "b4c116aa1fc945139231b0bca631ab75",
+  "runKey": "B2|50-50|delay10|repeat=3|warmup=50|samples=300|delay=10",
+  "plan": "phase1",
+  "mode": "B2",
+  "workload": "50-50",
+  "condition": "delay10",
+  "repeat": 3,
+  "validity": "valid",
+  "invalidReason": null,
+  "warmupRequests": 50,
+  "measuredRequests": 300,
+  "targetDelayOneWayMs": 10,
+  "expectedInterNodeRttMs": 20,
+  "sourceGitCommit": "7a745701dcf0482998ae9a767c4e5828217e3ae8",
+  "sourceWorkingTreeDirty": true,
+  "timestampsUtc": {
+    "runStart": "2026-11-29T15:22:36.7280477+00:00",
+    "conditionApplied": "2026-11-29T15:23:05.4254790+00:00",
+    "measureStart": "2026-11-29T15:23:29.6164913+00:00",
+    "measureEnd": "2026-11-29T15:23:40.7981973+00:00",
+    "runEnd": "2026-11-29T15:23:47.0101684+00:00"
+  },
+  "clientSettings": {
+    "benchmarkRequestTimeoutMs": 5000,
+    "benchmarkRetryMaxAttempts": 8,
+    "benchmarkRetrySleepMs": 500,
+    "recoveryProbeIntervalMs": 100,
+    "recoveryProbeTimeoutMs": 500,
+    "recoveryProbeRetryPolicy": "retryForeverWithSleep(100ms)"
+  },
+  "serverReadSettings": [
+    "[2026-11-29 15:22:51.829 Z] node0 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30",
+    "[2026-11-29 15:22:50.393 Z] node1 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30",
+    "[2026-11-29 15:22:50.372 Z] node2 read settings: mode=B2 option=LINEARIZABLE leaseEnabled=true leaseRatio=0.200 rpcTimeoutMin=150ms leaseMs=30"
+  ],
+  "rttBefore": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.18.0.3",
+      "averageRttMs": 0.059
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.18.0.2",
+      "averageRttMs": 0.062
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.18.0.4",
+      "averageRttMs": 0.058
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.18.0.2",
+      "averageRttMs": 0.07
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.18.0.4",
+      "averageRttMs": 0.068
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.18.0.3",
+      "averageRttMs": 0.069
+    }
+  ],
+  "rttAfter": [
+    {
+      "source": "node0",
+      "target": "node1",
+      "targetIp": "172.18.0.3",
+      "averageRttMs": 20.274
+    },
+    {
+      "source": "node0",
+      "target": "node2",
+      "targetIp": "172.18.0.2",
+      "averageRttMs": 20.2
+    },
+    {
+      "source": "node1",
+      "target": "node0",
+      "targetIp": "172.18.0.4",
+      "averageRttMs": 20.233
+    },
+    {
+      "source": "node1",
+      "target": "node2",
+      "targetIp": "172.18.0.2",
+      "averageRttMs": 20.235
+    },
+    {
+      "source": "node2",
+      "target": "node0",
+      "targetIp": "172.18.0.4",
+      "averageRttMs": 20.233
+    },
+    {
+      "source": "node2",
+      "target": "node1",
+      "targetIp": "172.18.0.3",
+      "averageRttMs": 20.288
+    }
+  ],
+  "termReport": {
+    "baselineTerm": 1.0,
+    "termsObservedDuringCondition": [],
+    "higherTermObservedDuringCondition": false,
+    "termChangeCountDuringCondition": 0
+  },
+  "dockerEngineVersion": "29.8.2",
+  "getMeanMs": "24.834",
+  "getP95Ms": "127.758",
+  "errorCount": "0",
+  "throughputReqS": "26.799",
+  "resultStatus": "completed"
+}

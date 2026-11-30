@@ -1,0 +1,15 @@
+PING 172.18.0.4 (172.18.0.4) 56(84) bytes of data.
+[1795962484.268551] 64 bytes from 172.18.0.4: icmp_seq=1 ttl=64 time=0.059 ms
+[1795962484.468899] 64 bytes from 172.18.0.4: icmp_seq=2 ttl=64 time=0.058 ms
+[1795962484.670615] 64 bytes from 172.18.0.4: icmp_seq=3 ttl=64 time=0.052 ms
+[1795962484.871391] 64 bytes from 172.18.0.4: icmp_seq=4 ttl=64 time=0.051 ms
+[1795962485.078588] 64 bytes from 172.18.0.4: icmp_seq=5 ttl=64 time=0.064 ms
+[1795962485.279186] 64 bytes from 172.18.0.4: icmp_seq=6 ttl=64 time=0.052 ms
+[1795962485.480136] 64 bytes from 172.18.0.4: icmp_seq=7 ttl=64 time=0.099 ms
+[1795962485.681186] 64 bytes from 172.18.0.4: icmp_seq=8 ttl=64 time=0.142 ms
+[1795962485.882190] 64 bytes from 172.18.0.4: icmp_seq=9 ttl=64 time=0.073 ms
+[1795962486.082694] 64 bytes from 172.18.0.4: icmp_seq=10 ttl=64 time=0.075 ms
+
+--- 172.18.0.4 ping statistics ---
+10 packets transmitted, 10 received, 0% packet loss, time 1814ms
+rtt min/avg/max/mdev = 0.051/0.072/0.142/0.027 ms
