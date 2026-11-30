@@ -1,89 +1,49 @@
-# Запуск кластера на нескольких Windows-компьютерах
+# Running the cluster on three Windows computers
 
-Эта инструкция настраивает уже написанный кластер на трёх компьютерах в одной доверенной частной сети. Межкомпьютерный запуск ещё не проверен; ожидаемый результат ниже — чек-лист, а не отчёт об успешном прогоне.
+Use the same project revision, Java 21, and Maven on each computer. All three nodes must use the same `RAFT_PEERS` list and distinct local storage. The team completed a B1 functional check over a VPN on November 30, 2026. See [the README](../README.md#three-pc-failover-test) for the observed results. Use the addresses of the network connecting the computers, whether LAN or VPN.
 
-## Что нужно подготовить
+## Find the addresses
 
-- Java 21 и Maven на каждом компьютере.
-- Одинаковую копию проекта и одинаковый `RAFT_PEERS` на всех трёх машинах.
-- Уникальный `RAFT_DATA_ROOT` на каждой машине. Не копируйте туда локальные журналы из `data/`.
-- Для узлов используются адреса и TCP-порты из `RAFT_PEERS`. В примерах проекта порты — `9870`, `9871`, `9872`.
-
-## Найти локальные IPv4-адреса
-
-На каждом компьютере выполните:
-
-```powershell
-ipconfig
-```
-
-Найдите IPv4-адрес адаптера, подключённого к вашей частной сети. Не используйте адрес VPN, виртуального адаптера или публичный адрес. Для узла задайте именно его адрес в `RAFT_BIND_HOST`.
-
-## Настроить узлы
-
-Ниже `<node0-ip>`, `<node1-ip>` и `<node2-ip>` — заполнители. Подставьте реальные адреса, сохранив одинаковую строку `RAFT_PEERS` на всех трёх компьютерах.
-
-На всех трёх компьютерах:
+Run `ipconfig` on each computer. Record the IPv4 address of the adapter that connects the three machines. Replace the placeholders below with those addresses. Use the same peer list on all machines.
 
 ```powershell
 $env:RAFT_PEERS='node0@<node0-ip>:9870,node1@<node1-ip>:9871,node2@<node2-ip>:9872'
 ```
 
-На компьютере node0:
+For a fresh run, set each machine's own bind address and a separate local data directory. Open one PowerShell window per node.
 
-```powershell
-$env:RAFT_BIND_HOST='<node0-ip>'
-$env:RAFT_DATA_ROOT='C:\RaftData'
-.\start-node.ps1 0
-```
+| Computer | Bind address | Start command |
+| --- | --- | --- |
+| node0 | `$env:RAFT_BIND_HOST='<node0-ip>'` | `.\start-node.ps1 0` |
+| node1 | `$env:RAFT_BIND_HOST='<node1-ip>'` | `.\start-node.ps1 1` |
+| node2 | `$env:RAFT_BIND_HOST='<node2-ip>'` | `.\start-node.ps1 2` |
 
-На компьютере node1:
+Set `$env:RAFT_DATA_ROOT='C:\RaftData'` on each machine before starting its node. The same path text refers to a different local directory on each computer. Start with an empty directory for a new cluster. Keep the directory when restarting a node in the same cluster. Do not copy the test journals from `data/`.
 
-```powershell
-$env:RAFT_BIND_HOST='<node1-ip>'
-$env:RAFT_DATA_ROOT='C:\RaftData'
-.\start-node.ps1 1
-```
+The startup output should contain `Raft node <id> started.` followed by leader election information.
 
-На компьютере node2:
+## Network and firewall
 
-```powershell
-$env:RAFT_BIND_HOST='<node2-ip>'
-$env:RAFT_DATA_ROOT='C:\RaftData'
-.\start-node.ps1 2
-```
-
-`C:\RaftData` — отдельный локальный каталог на каждой машине. Запускайте каждый узел в отдельном окне PowerShell. Ожидаемый стартовый вывод содержит `Raft node <id> started.`; затем в журнале Ratis должна появиться информация о выборе лидера. Если Windows показывает запрос доступа, разрешайте его только для частной сети, которой доверяете.
-
-## Проверить доступность TCP-портов
-
-С каждого компьютера проверьте адреса двух других узлов. Например, замените заполнители на соответствующие адреса и порты:
+From each computer, check the ports of the other two nodes. For example:
 
 ```powershell
 Test-NetConnection -ComputerName <node1-ip> -Port 9871
 Test-NetConnection -ComputerName <node2-ip> -Port 9872
 ```
 
-Ожидаемое значение для доступного узла: `TcpTestSucceeded : True`. Если результат `False`, проверьте адрес, что соответствующий узел уже запущен, и профиль сети Windows.
+`TcpTestSucceeded : True` indicates that the port is reachable. If it is false, check the address, whether the node is running, and the Windows network profile.
 
-## Брандмауэр Windows
-
-Ниже только пример команды для просмотра профиля и команда создания входящего правила. **Не выполняйте** команду добавления правила, пока не проверите адреса и согласованность с владельцем сети. Выполняйте её только в административном PowerShell на компьютере узла; замените порт на порт именно этого узла. Правило ограничено профилем `Private` и локальной подсетью.
+Inspect the profile with `Get-NetConnectionProfile`. If the trusted network requires an inbound rule, an administrator can create one for that node's port after checking the network settings:
 
 ```powershell
-Get-NetConnectionProfile
 New-NetFirewallRule -DisplayName 'Raft node TCP' -Direction Inbound -Action Allow -Protocol TCP -LocalPort <node-port> -Profile Private -RemoteAddress LocalSubnet
 ```
 
-Не создавайте правило для профиля `Public`, не открывайте порт на маршрутизаторе и не публикуйте порт в интернете. Удаление правила, если оно уже создано вручную и его нужно убрать:
+The sample rule is limited to a private profile and local subnet. The command to remove a manually created rule is `Remove-NetFirewallRule -DisplayName 'Raft node TCP'`.
 
-```powershell
-Remove-NetFirewallRule -DisplayName 'Raft node TCP'
-```
+## Client check
 
-## Запустить клиент и проверить кластер
-
-На компьютере, где узлы уже подняты, откройте ещё одно окно PowerShell и задайте тот же `RAFT_PEERS`. Для проверки известного лидера, а затем тестовой записи и чтения:
+In another PowerShell window, set the same `RAFT_PEERS` and run:
 
 ```powershell
 .\start-client.ps1 status
@@ -91,16 +51,14 @@ Remove-NetFirewallRule -DisplayName 'Raft node TCP'
 .\start-client.ps1 get color
 ```
 
-Ожидаемый результат: `status` делает безвредный GET-запрос и печатает текущего лидера, `put` подтверждает запись, `get` печатает `blue`. Узлы должны продолжать работать; остановка каждого — `Ctrl+C` в его окне.
+`status` prints the known leader, `put` confirms the write, and `get` should print `blue`. Stop each node with Ctrl+C in its own window. For failover, stop the current leader, keep the other two running, and repeat the client commands. Record the new write's log index and pass it to `verify` if checking every replica.
 
-## Чек-лист
+## Checklist
 
-- [ ] Каждый `ipconfig` показал IPv4-адрес нужного частного сетевого адаптера.
-- [ ] На всех компьютерах одинаковая строка `RAFT_PEERS` с правильным адресом и портом каждого узла.
-- [ ] `RAFT_BIND_HOST` указывает на адрес своей машины; `RAFT_DATA_ROOT` — на отдельный локальный каталог.
-- [ ] `Test-NetConnection` с соседних компьютеров показал `TcpTestSucceeded : True` для портов запущенных узлов.
-- [ ] В трёх окнах появился вывод старта узлов, затем выбран лидер.
-- [ ] `status` показал известного лидера, `put color blue` завершилась успешно, `get color` вернул `blue`.
-- [ ] Фактический межкомпьютерный результат и возникающие ошибки записаны отдельно; пока он не получен, распределённый запуск считается неподтверждённым.
-
+- [ ] Each node has the address of the connecting LAN or VPN adapter.
+- [ ] All three peer lists match, and each node binds to its own address and port.
+- [ ] Storage is separate on each computer.
+- [ ] Peers can reach the other nodes' TCP ports.
+- [ ] A leader appears in the logs, and the client can write and read.
+- [ ] After Ctrl+C stops the leader, another leader is elected and the client can write and read.
 

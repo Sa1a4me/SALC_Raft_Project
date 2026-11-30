@@ -1,104 +1,107 @@
-# SALC Raft PDC project
+# SALC: Leader Leases in Raft
 
-Учебный проект: трёхузловой кластер Raft на Apache Ratis 3.3.1 и реплицируемое key-value хранилище. Код поддерживает локальный запуск на одном компьютере и конфигурацию узлов на разных компьютерах.
+A Parallel and Distributed Computing (PDC) project built with Java 21 and Apache Ratis 3.3.1. Three Raft nodes replicate a key–value store. The project measures how leader leases affect linearizable reads and evaluates **SALC (Stability-Aware Lease Controller)** on recorded traces.
 
-## Что реализовано
+## Three-PC failover test
 
-- Три узла `node0`, `node1`, `node2`.
-- Операции `PUT`, `GET`, `DELETE` через Raft-журнал.
-- Экспериментальные режимы B1–B3 используют `Read.Option.LINEARIZABLE`: B1 отключает leader lease, B2 использует lease 30 мс, B3 — 135 мс. Без `RAFT_READ_MODE` обычный standalone запуск может оставить `Read.Option.DEFAULT`; старые benchmark CSV с DEFAULT не являются B1 baseline.
-- `ReplicaReadGuard`: чтение с выбранной реплики с минимальным индексом последней подтверждённой записи клиента; при отставании — fallback через `sendReadOnly(...)` с текущей серверной опцией `DEFAULT`.
-- Сетевые адреса узлов, bind-адрес и каталог данных задаются через `RAFT_PEERS`, `RAFT_BIND_HOST`, `RAFT_DATA_ROOT`.
-- Автоматические снимки после 64 записей, MD5-контрольная сумма, purge журнала до снимка с сохранением последних 16 записей.
-- Тесты выборов после отказа лидера, потери большинства, возврата узлов, снимков и восстановления.
-- Benchmark с сырыми образцами и сводными показателями в `results/`.
+**Passed on November 30, 2026.** Three Windows PCs ran a Raft cluster over a shared VPN using B1 (linearizable reads with leader leases disabled).
 
-Уточнение о семантике текущих чтений и старых CSV — [docs/READ_SEMANTICS_NOTE.md](docs/READ_SEMANTICS_NOTE.md). Подробный черновик отчёта PDC — [docs/PDC_REPORT.md](docs/PDC_REPORT.md). Алгоритм и границы идеи описаны в [docs/LEASEGUARD.md](docs/LEASEGUARD.md).
+1. The client wrote `lan-demo=blue`. All three replicas returned `blue` when queried with the confirmed log index of 3.
+2. The team stopped leader `node0` with Ctrl+C. The two remaining nodes elected `node1`. The logs recorded the change from term 13 to term 14.
+3. After the election, the client successfully wrote `lan-failover=green` at log index 14 and read back `green`.
 
-## Текущее состояние и передача проекта
+The test confirmed that the cluster could elect a new leader and continue serving reads and writes across physical machines. The follow-up `verify` command lacked the log index, so replication of the post-failover write across all three PCs remains unverified. The latency and throughput figures below come from the separate Docker benchmark.
 
-- Для B1–B3 есть 120 уникальных валидных локальных прогонов: 2 нагрузки (`90-10`, `50-50`) × 4 условия (normal, delay10, delay25, leader-kill) × 5 повторов. Каждый полный прогон содержит 300 измеренных запросов. Сырые samples, метаданные, RTT и узловые логи сохранены в `results/salc/`.
-- Сводка этих замеров находится в `results/salc/aggregate-20261130T103637Z/aggregate.csv`; файлы для графиков лежат рядом.
-- Короткая stale-read проверка B1–B3 прошла на локальном Docker-кластере: все три реплики вернули значение по подтверждённому индексу и отклонили искусственно завышенный индекс. Это не проверка на трёх ноутбуках и не имитация реального отставания реплики под параллельной записью.
-- `salc-replay.py` обработал 120 трасс и создал offline оценки в `results/salc/replay-20261130T110433161804Z/`. Это анализ записанных трасс, а не live SALC controller и не измеренные результаты B4.
-- Межмашинный запуск ещё не выполнен. В B3 leader-kill repeat 3 дополнительная проверка сохранения данных после перезапуска не прошла; подробности записаны в metadata соответствующего прогона. Основные 300 запросов и обе метрики восстановления при этом присутствуют.
+## Results at a glance
 
-Для продолжения открой [docs/RUN_GUIDE.md](docs/RUN_GUIDE.md). Перед клонированием проверь, что у тебя есть доступ к приватному репозиторию. Владелец репозитория должен добавить тебя как collaborator.
+| Mode | Read configuration | Evidence |
+| --- | --- | --- |
+| B1 | Linearizable reads with leader lease disabled | Docker benchmarks and a three-laptop VPN check |
+| B2 | Linearizable reads with a fixed 30 ms lease | Docker benchmarks |
+| B3 | Linearizable reads with a fixed 135 ms lease | Docker benchmarks |
+| B4 · SALC | Policy selects B2 or B3 using network and election signals | Offline replay |
 
-Ratis state machine использует `applyTransaction` для изменений, `query` для чтений и snapshot storage для сохранения состояния. Структура сверена с [официальным CounterStateMachine для Ratis 3.3.1](https://github.com/apache/ratis/blob/ratis-3.3.1/ratis-examples/src/main/java/org/apache/ratis/examples/counter/server/CounterStateMachine.java).
+The benchmark used a 150 ms minimum RPC timeout and lease ratios of 0.20 for B2 and 0.90 for B3. Each node prints its effective configuration in the startup `read settings` line. Set `RAFT_READ_MODE` explicitly for comparisons. Older CSVs captured with Ratis `Read.Option.DEFAULT` belong to a separate experiment. [Read semantics](docs/READ_SEMANTICS_NOTE.md)
 
-## Сборка и локальные проверки
+### B1–B3 benchmark
 
-Чтобы скомпилировать основной код, не запуская тесты, из каталога проекта выполни:
+We collected **120 valid runs** on one physical laptop running a three-node Docker cluster. The experiment covered two GET/PUT mixes (90/10 and 50/50) and four conditions: normal networking, 10 ms of delay in each direction between nodes, 25 ms in each direction, and abrupt leader termination under normal networking. Each combination had five valid repeats with 50 warm-up requests and 300 measured requests per repeat.
+
+| GET/PUT mix | Condition | B1 GET p95 | B2 GET p95 | B3 GET p95 |
+| --- | --- | ---: | ---: | ---: |
+| 90/10 | Normal | 12.91 ms | 6.24 ms | 5.22 ms |
+| 90/10 | 25 ms each way | 68.15 ms | 72.91 ms | 7.84 ms |
+| 50/50 | 25 ms each way | 186.48 ms | 185.13 ms | 7.33 ms |
+| 50/50 | Leader termination | 11.03 ms | 7.37 ms | 8.05 ms |
+
+These are selected p95 values pooled across successful GET samples within each combination. B3 had the lowest pooled GET p95 in seven of the eight workload and condition combinations. B2 had the lowest in the 50/50 leader termination condition. The aggregate contains all combinations, including throughput. [Benchmark aggregate](results/salc/aggregate-20261130T103637Z/aggregate.csv) · [Raw runs](results/salc/)
+
+### B4 offline replay
+
+SALC uses smoothed inter-node RTT, late or missing ping signals, and recent leader changes. It selects B3 in the stable state and B2 in the uncertain and recovering states. Separate transition thresholds and a minimum time in each state reduce frequent switching. An observed election can trigger recovery immediately.
+
+The replay processed **120 traces** and produced **36,000 decisions**. Of the 25,536 GET decisions, **24,162 selected B2 (94.6%)** and **1,374 selected B3 (5.4%)**. Estimated delays come from matching samples in the measured B2 or B3 runs. The policy currently runs offline. The cluster uses a fixed lease configuration at startup. [SALC policy and limitations](docs/SALC.md) · [Replay output](results/salc/replay-20261130T110433161804Z/)
+
+## Architecture
+
+- `RaftNode` starts a peer with its own network address and storage directory. Ratis handles voting, replication, and commitment.
+- `SimpleStateMachine` applies `PUT` and `DELETE` from the replicated log, answers `GET` queries, and persists snapshots.
+- `KeyValueClient` supports `status`, `put`, `get`, `delete`, `verify`, and `interactive`. `verify` queries each replica using the minimum log index supplied by the caller.
+- `ReplicaReadGuard` tracks a minimum index for read-your-writes checks. Leader leases are configured separately. [ReplicaReadGuard details](docs/LEASEGUARD.md)
+
+## Build and test
+
+Install Git, JDK 21, and Maven, then run the following in PowerShell.
 
 ```powershell
+git clone https://github.com/Sa1a4me/SALC_Raft_Project.git
+Set-Location SALC_Raft_Project
+mvn -version
 mvn compile
 ```
 
-Не запускай `mvn clean`: команда удаляет `target/`. Обычный `mvn test` пока не подготовлен как безопасная команда: часть кластерных тестов требует настроенной среды или создаёт файлы в `results/`. Безопасная конфигурация тестов ещё не добавлена. Результат `9 тестов без ошибок`, полученный 21 ноября 2026 года, исторический и не проверялся после последних изменений.
+Confirm that Maven reports Java 21. Compile on **each laptop** before starting the nodes. The launch scripts invoke `exec:java` directly, so a fresh checkout needs the compilation step to produce `org.example.Main`.
 
-## Запуск на трёх компьютерах в одной локальной сети
+For a routine code check, run `mvn test` in a PowerShell session with `RAFT_PEERS` and `RAFT_DATA_ROOT` unset. In the November 30, 2026 run, all 10 unit tests passed. Both cluster classes reported `Tests run: 0`, and the file lists and hashes in `results/` and `data/cluster/` matched before and after the run.
 
-Найди локальный IPv4-адрес каждого компьютера. Пример ниже использует адреса-заглушки `192.168.1.10`, `.11`, `.12`; замени их реальными адресами устройств.
+## Run on three Windows laptops
 
-На **каждом** компьютере в отдельном PowerShell-окне задай одинаковый список peers и свой локальный адрес для bind:
-
-```powershell
-$env:RAFT_PEERS='node0@192.168.1.10:9870,node1@192.168.1.11:9871,node2@192.168.1.12:9872'
-$env:RAFT_BIND_HOST='192.168.1.10'
-$env:RAFT_DATA_ROOT='C:\RaftData'
-```
-
-На node1 и node2 в строке `RAFT_BIND_HOST` укажи IP именно этого компьютера. На каждом компьютере используй отдельный новый пустой каталог `RAFT_DATA_ROOT` (например `C:\RaftData` на каждом физическом устройстве). Не копируй туда папку `data\cluster` с локальными тестовыми журналами.
-
-Затем запусти соответствующий узел:
+Use the same project revision on each laptop. Find its IPv4 address on the shared LAN or VPN using `ipconfig`. Create `.env.local.ps1` next to `pom.xml`. Both launch scripts load it automatically. The example below is for the first laptop.
 
 ```powershell
-mvn exec:java "-Dexec.mainClass=org.example.Main" "-Dexec.args=0"
+$env:RAFT_PEERS = 'node0@192.168.1.10:19870,node1@192.168.1.11:19871,node2@192.168.1.12:19872'
+$env:RAFT_BIND_HOST = '192.168.1.10'
+$env:RAFT_DATA_ROOT = Join-Path $env:TEMP 'salc-demo-01-node0'
+$env:RAFT_READ_MODE = 'B1'
 ```
 
-На втором компьютере поменяй аргумент на `1`, на третьем — на `2`. Клиент запускай на любом из них в PowerShell с тем же `RAFT_PEERS`. При первом старте все три узла должны использовать один и тот же peer-list и group UUID.
+Replace all three example IPs with the actual addresses. Keep `RAFT_PEERS` and `RAFT_READ_MODE` identical across the three machines. Set `RAFT_BIND_HOST` to each laptop's own address and use a fresh temporary data directory outside the repository. Keep that directory when restarting a node within the same session.
 
-Узлы должны видеть друг друга по TCP на портах `9870`, `9871`, `9872` в частной локальной сети. Если Windows покажет запрос брандмауэра, разрешай доступ только для частной сети, если это сеть, которой доверяешь. Не выставляй эти порты в публичный интернет. После запуска проверка должна показать выбор лидера в логах; затем клиентские команды:
+| Laptop | Command | TCP port |
+| --- | --- | ---: |
+| First | `.\start-node.ps1 0` | 19870 |
+| Second | `.\start-node.ps1 1` | 19871 |
+| Third | `.\start-node.ps1 2` | 19872 |
+
+After startup, check TCP reachability from another laptop with, for example, `Test-NetConnection 192.168.1.11 -Port 19871`. Use the actual IP for each peer. Then open a separate client terminal in the repository directory.
 
 ```powershell
-mvn exec:java "-Dexec.mainClass=org.example.client.KeyValueClient" "-Dexec.args=put color blue"
-mvn exec:java "-Dexec.mainClass=org.example.client.KeyValueClient" "-Dexec.args=get color"
+.\start-client.ps1 status
+.\start-client.ps1 put demo blue
+.\start-client.ps1 get demo
 ```
 
-Распределённый запуск пока подготовлен конфигурацией, но не был проверен между компьютерами: для этого нужны реальные IP-адреса и машины в одной доступной сети.
-
-## Ручной локальный запуск
-
-Без сетевых переменных открой три терминала на одном компьютере и запусти по одной команде:
+Expected output includes `Leader: nodeX`, a successful PUT with a `logIndex`, and `blue`. To check failover, stop the current leader with Ctrl+C, leave the two other nodes running, and repeat `status`, `put`, and `get`. Record the new leader and the write's `logIndex`. Restart the stopped node with the same ID and data directory. Run `verify` with the actual index from the new write.
 
 ```powershell
-mvn exec:java "-Dexec.mainClass=org.example.Main" "-Dexec.args=0"
+$index = Read-Host 'Enter the logIndex from PUT'
+.\start-client.ps1 verify demo $index
 ```
 
-В остальных терминалах замени аргумент на `1` и `2`. Остановка — `Ctrl+C` в каждом терминале.
+For a single-laptop demonstration, use `127.0.0.1` for all peer addresses and the bind host, keep the three distinct ports, and launch one node per terminal. The Docker benchmark has its own runner. [Docker experiment runner](run-salc-stage4.ps1) · [Windows run guide](docs/RUN_GUIDE.md)
 
-## Предварительный benchmark
+## Remaining questions
 
-CSV в `results/` сохранили прежние подписи, но были измерены с серверной `Read.Option.DEFAULT`. Они не являются данными B1; подробности и список неточных подписей — в [docs/READ_SEMANTICS_NOTE.md](docs/READ_SEMANTICS_NOTE.md).
-
-Пять серий на одном Windows-ноутбуке с Java 21 и Ratis 3.3.1 включали 30 прогревочных операций и по 200 измеренных чтений каждого режима. Показана медиана между сериями.
-
-| Режим | Медиана среднего времени | Медиана p50 | Медиана p95 | Медиана throughput | Fallback |
-|---|---:|---:|---:|---:|---:|
-| `sendReadOnly` (`DEFAULT`) | 1.504 мс | 1.406 мс | 2.391 мс | 664.68 ops/s | 0/1000 |
-| ReplicaReadGuard | 1.455 мс | 1.366 мс | 2.414 мс | 687.09 ops/s | 0/1000 |
-
-Эти данные не доказывают устойчивое ускорение. Измерения не включают несколько физических компьютеров и межсетевые задержки.
-
-## Границы
-
-- `ReplicaReadGuard` — bookmark по индексу для read-your-writes, а не временная распределённая lease. Подробности — в [docs/LEASEGUARD.md](docs/LEASEGUARD.md).
-- Автоматический snapshot включён после 64 записей; purge — до снимка с gap 64 и сохранением последних 16 записей. Число файлов снимков не ограничено, поэтому для длительной эксплуатации понадобится политика их хранения.
-- Bookmark клиента хранится в памяти объекта; между сессиями приложение должно самостоятельно сохранять и передавать его.
-- Failover проверен локально на одном ноутбуке. Межкомпьютерная связь, сетевые задержки и разрыв сети ещё не проверены.
-
-
-
-
-Полное руководство по запуску для студентов: [docs/RUN_GUIDE.md](docs/RUN_GUIDE.md).
+- The local B1–B3 replica check covered a confirmed minimum index and an artificially high index. It did not cover concurrent writes with a deliberately lagging replica.
+- In one B3 leader termination repeat, all 300 requests completed and both recovery metrics were recorded. A separate post-restart check did not confirm persistence within its time limit.
+- An in-cluster B4 would require a safe mechanism to update the lease and a new evaluation of read correctness and performance. The offline replay cannot establish either result. [Full PDC report](docs/PDC_REPORT.md)

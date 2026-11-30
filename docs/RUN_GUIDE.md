@@ -1,279 +1,100 @@
-# Руководство по запуску SALC Raft Project
+# SALC Raft project run guide
 
-Это учебный проект на Java: три узла Apache Ratis 3.3.1 хранят копии одного key-value хранилища и согласуют записи протоколом Raft. Сейчас код умеет запускать узлы, записывать, читать и удалять значения, показывать известного лидера и сохранять снимки.
+The project runs three Apache Ratis 3.3.1 nodes that replicate a key-value store. The B1–B3 benchmark uses fixed linearizable read settings. SALC currently evaluates a policy over saved traces. The three-PC B1 functional check and its exact limits are documented in the [README](../README.md#three-pc-failover-test).
 
-Исследовательская идея проекта — SALC (Stability-Aware Lease Controller): контроллер должен выбирать более длинную или короткую настройку lease по признакам стабильности кластера. **SALC ещё не реализован.** `ReplicaReadGuard` — отдельный помощник для read-your-writes по индексу записи; это не lease. Старые замеры чтения использовали `Read.Option.DEFAULT`, несмотря на прежнюю подпись `linearizable`; они не являются baseline B1. Подробности — в [READ_SEMANTICS_NOTE.md](READ_SEMANTICS_NOTE.md).
+## Requirements and checkout
 
-## 1. Что понадобится
-
-- Java 21.
-- Maven.
-- Git.
-- Для запуска на нескольких ноутбуках — доступ к одной частной сети или настроенной виртуальной LAN.
-
-Проверьте инструменты в PowerShell:
-
-```powershell
-java -version
-mvn -version
-git --version
-```
-
-В выводе Java должна быть версия 21. Для GitHub-репозитория он закрытый, поэтому Git может открыть обычный вход через Git Credential Manager.
-
-## 2. Получить или обновить проект
-
-Первый раз:
+Install Java 21, Maven, and Git. Confirm that `mvn -version` reports Java 21. Clone the project or update an existing checkout after saving your local work:
 
 ```powershell
 git clone https://github.com/Sa1a4me/SALC_Raft_Project.git
-cd SALC_Raft_Project
+Set-Location SALC_Raft_Project
+mvn compile
 ```
 
-Если проект уже клонирован, перейдите в его папку и получите изменения:
+Compile on each computer before starting nodes. The scripts use `exec:java`, which expects compiled classes. In an existing checkout, use `git status` before `git pull` so local edits are handled deliberately.
 
-```powershell
-cd C:\Users\<ваше-имя>\IdeaProjects\SALC_Raft_Project
-git pull --ff-only origin main
-```
-
-Папка после `git clone` зависит от того, куда вы клонировали репозиторий.
-
-## 3. Сборка и тесты
-
-Команды ниже не запускают постоянно работающие узлы.
-
-**Безопасная сборка без тестов** — компилирует Java-код и пишет файлы сборки только в `target/`:
-
-```powershell
-mvn -DskipTests compile
-```
-
-**Обычная команда тестов** безопасна: тесты кластера пропускаются, если не заданы нужные `RAFT_PEERS`, свободные порты `19870–19872` и новый `RAFT_DATA_ROOT` внутри системной временной папки. Поэтому без специальной настройки она проверяет только unit-тесты и не запускает узлы:
+## Tests
 
 ```powershell
 mvn test
 ```
 
-Тест кластера допускается только с адресами `127.0.0.1` на этих трёх портах и новым, ещё не существующим путём данных вне проекта. Benchmark CSV в тесте пишутся во временную папку; тесты не используют `data/cluster/` или `results/`.
+Run this with `RAFT_PEERS` and `RAFT_DATA_ROOT` unset for routine unit checks. The November 30 test recorded ten passing unit tests with cluster tests excluded. Run cluster tests only with their required local ports and fresh temporary storage. Historical test counts in older reports describe earlier revisions.
 
-**Короткий набор unit-тестов** проверяет аргументы ID узла и разбор списка адресов:
+Maven writes build files to `target/`. `mvn clean` removes that directory.
 
-```powershell
-mvn "-Dtest=MainTest,RaftConfigTest" test
-```
+## One-computer cluster
 
-Перед ручным запуском отдельного кластерного теста проверьте, что `RAFT_DATA_ROOT` указывает на новый каталог во временной папке. Уже существующий путь заставит тест пропуститься, чтобы не дописать данные к прежнему кластеру.
-
-`target/` содержит только пересобираемые файлы Maven и игнорируется Git. Не запускайте `mvn clean`, если хотите сохранить текущие файлы сборки.
-
-В README записан прошлый локальный результат полного набора: 9 тестов прошли. Этот результат не означает, что кластер проверен на трёх ноутбуках; тестовый кластер создаётся внутри одного Maven-процесса.
-
-## 4. Запуск на одном компьютере
-
-Откройте три окна PowerShell в папке проекта. **В каждом окне** задайте одинаковую локальную конфигурацию и отдельный корень данных проекта:
+Open three PowerShell windows in the repository directory. Give them the same peer list, bind address, and data root:
 
 ```powershell
 $env:RAFT_PEERS='node0@127.0.0.1:9870,node1@127.0.0.1:9871,node2@127.0.0.1:9872'
 $env:RAFT_BIND_HOST='127.0.0.1'
 $env:RAFT_DATA_ROOT=Join-Path $PWD 'data\manual-local'
+$env:RAFT_READ_MODE='B1'
 ```
 
-Запустите по одному узлу; оставьте каждое окно открытым:
+Start one node in each window:
 
 ```powershell
 .\start-node.ps1 0
-```
-
-Во втором окне укажите `1`, в третьем — `2`:
-
-```powershell
 .\start-node.ps1 1
 .\start-node.ps1 2
 ```
 
-Каждый узел хранит файлы в собственной подпапке `node0`, `node1` или `node2` внутри `RAFT_DATA_ROOT`. На одном компьютере всем трём окнам можно задать одинаковый корень: подпапки узлов различаются. Для отдельного запуска выберите новый корень. Если намеренно перезапускаете этот же кластер для восстановления, оставьте прежний корень.
+Each node uses a separate `node0`, `node1`, or `node2` subdirectory. Use a new data root for a new cluster, and retain the existing root when intentionally restarting the same cluster. Stop nodes with Ctrl+C.
 
-Ожидаемая строка запуска по исходному коду (пример; запуск этой инструкции не выполнялся):
-
-```text
-Raft node 0 started.
-Node 0 is running...
-```
-
-После старта узлы сообщают в своих логах, кого видят лидером.
-
-### Команды клиента
-
-Откройте четвёртое окно PowerShell, задайте там `RAFT_PEERS` из блока выше и используйте клиентские скрипты:
+In a fourth PowerShell window, set the same `RAFT_PEERS` and run:
 
 ```powershell
 .\start-client.ps1 status
-.\start-client.ps1 put color blue
-.\start-client.ps1 get color
-.\start-client.ps1 delete color
+.\start-client.ps1 put demo blue
+.\start-client.ps1 get demo
 ```
 
-Примеры ожидаемого вывода по коду, не результаты запуска этой инструкции:
-
-- `status` после успешного запроса: `Leader: <node-id>`.
-- `put`: `OK`.
-- `get` существующего ключа: сохранённое значение, например `blue`.
-- `get` отсутствующего ключа: `NOT_FOUND`.
-- `delete` существующего ключа: `OK`; отсутствующего — `NOT_FOUND`.
-
-`status` делает GET случайного временного ключа без записи данных и выводит лидера, известного клиенту после этого запроса. При недоступном кластере клиент сообщает об ошибке, адресах узлов и причине.
-
-По умолчанию клиент задаёт тайм-аут запроса 3000 мс, не более 3 попыток и паузу 250 мс между повторами. Их можно менять переменными окружения:
+The PUT reply includes a log index. Pass that actual index to `verify` to ask each replica for a read at or beyond it:
 
 ```powershell
-$env:RAFT_CLIENT_REQUEST_TIMEOUT_MS='5000'
-$env:RAFT_CLIENT_RETRY_MAX_ATTEMPTS='5'
-$env:RAFT_CLIENT_RETRY_SLEEP_MS='500'
+$index = Read-Host 'Enter the logIndex from PUT'
+.\start-client.ps1 verify demo $index
 ```
 
-Все значения должны быть положительными целыми числами. Эти параметры относятся к запросам клиента, а не к настройкам lease сервера.
+The client also supports `delete` and `interactive`. A bookmark from one client session must be passed explicitly to a later session.
 
-## 5. Запуск на трёх ноутбуках
+## Three-computer cluster
 
-Подготовьте одинаковую копию проекта, Java 21 и Maven на каждой машине. Все три ноутбука должны иметь возможность обращаться друг к другу по сети.
-
-### Найти адреса и настроить peers
-
-На каждом ноутбуке выполните:
+Put the same project revision on all three Windows machines. Find the IPv4 address of the adapter connecting them with `ipconfig`. The connection may be a trusted LAN or VPN. Put each machine's settings in `.env.local.ps1` beside `pom.xml`; both launch scripts load it. The example for node0 is:
 
 ```powershell
-ipconfig
+$env:RAFT_PEERS='node0@192.168.1.10:19870,node1@192.168.1.11:19871,node2@192.168.1.12:19872'
+$env:RAFT_BIND_HOST='192.168.1.10'
+$env:RAFT_DATA_ROOT=Join-Path $env:TEMP 'salc-node0'
+$env:RAFT_READ_MODE='B1'
 ```
 
-Найдите IPv4-адрес адаптера, который подключён к вашей доверенной частной сети. Не берите адрес VPN, если вы используете обычную Wi-Fi/LAN сеть.
+Replace the sample addresses. Use an identical `RAFT_PEERS` and read mode on all three machines. Set each `RAFT_BIND_HOST` to that computer's own address and use its own fresh local storage. Launch `.\start-node.ps1 0`, `.\start-node.ps1 1`, and `.\start-node.ps1 2` on their respective machines. A later restart of a node in the same cluster uses its existing data root.
 
-На всех трёх компьютерах укажите **одинаковый** список из трёх адресов. Замените заполнители реальными IPv4-адресами:
+Check each peer port from another machine:
 
 ```powershell
-$env:RAFT_PEERS='node0@<node0-ip>:9870,node1@<node1-ip>:9871,node2@<node2-ip>:9872'
+Test-NetConnection 192.168.1.11 -Port 19871
 ```
 
-Список должен содержать ровно `node0`, `node1`, `node2` именно в таком порядке, с отдельным адресом и портом для каждого узла. Эти узлы используют по одному TCP-порту: `9870`, `9871`, `9872`. Если изменить порты, обновите адреса в `RAFT_PEERS`, проверки сети и правила брандмауэра.
+`TcpTestSucceeded : True` confirms reachability. Check the address, running process, VPN connection, and Windows firewall when it is false. Allow inbound access only on the trusted network profile. See [the network guide](MULTI_LAPTOP.md) for the sample firewall rule.
 
-На каждом ноутбуке задайте `RAFT_BIND_HOST` как адрес **этого** ноутбука и `RAFT_DATA_ROOT` как локальную папку на его диске. Пример для node0:
+A separate client terminal needs the same `RAFT_PEERS`. Run `status`, `put`, and `get` as above. To demonstrate failover, stop the reported leader with Ctrl+C while leaving the other two running. Ask for `status` again, write another key, read it, and record the new log index. Restart the stopped node with the same ID and storage. Supply the index to `verify` for a per-replica check. The November 30 VPN check confirmed the first write across all three replicas and a successful write and read after failover. Its second `verify` omitted the index.
 
-```powershell
-$env:RAFT_BIND_HOST='<node0-ip>'
-$env:RAFT_DATA_ROOT='C:\RaftData'
-.\start-node.ps1 0
-```
+## Read modes and experimental results
 
-На node1 используйте `<node1-ip>` и `start-node.ps1 1`, на node2 — `<node2-ip>` и `start-node.ps1 2`. Каталог `C:\RaftData` может называться одинаково на всех ноутбуках, потому что это отдельная локальная папка на каждой машине. **Не размещайте данные разных ноутбуков в одной общей сетевой папке.**
+Set `RAFT_READ_MODE` before starting each node. B1 disables leader leases and uses `Read.Option.LINEARIZABLE`. B2 and B3 also use `LINEARIZABLE`, with fixed 30 ms and 135 ms leases in the recorded setup. Startup logs print the effective settings. Without an explicit mode, standalone startup can retain `Read.Option.DEFAULT`. Do not use the older DEFAULT-read CSV files as B1 evidence. The Docker benchmark is run with [its experiment script](../run-salc-stage4.ps1), and the [report](PDC_REPORT.md) explains the saved results.
 
-Запускайте узлы по очереди: node0, node1, node2. Дождитесь, пока все три окна подтвердят запуск и логи покажут лидера. Закрытие окна остановит запущенный в нём узел; чтобы сохранить журналы, остановите его сочетанием `Ctrl+C`.
+## Common problems
 
-### Клиент на отдельном компьютере
+- If `mvn` reports the wrong Java version, configure `JAVA_HOME` for JDK 21 and reopen the terminal.
+- If `org.example.Main` is missing, run `mvn compile` in that checkout.
+- If peers do not elect a leader, check that all three peer lists and group settings match, the ports are reachable, and each node binds to its own interface.
+- If a node sees old data in a new experiment, select a new data root. For recovery testing, keep the original root.
+- If `verify` cannot confirm a write, pass the log index printed by that write's successful PUT response.
 
-На клиентском компьютере задайте тот же `RAFT_PEERS`. Клиенту не нужно задавать `RAFT_BIND_HOST` и `RAFT_DATA_ROOT`:
-
-```powershell
-$env:RAFT_PEERS='node0@<node0-ip>:9870,node1@<node1-ip>:9871,node2@<node2-ip>:9872'
-.\start-client.ps1 status
-.\start-client.ps1 put color blue
-.\start-client.ps1 get color
-```
-
-Клиент может запускаться с любого ноутбука, который доступен узлам по сети.
-
-## 6. Проверка сети и брандмауэр
-
-С каждого ноутбука проверьте TCP-доступ до двух других запущенных узлов. Подставьте адрес и порт проверяемого компьютера:
-
-```powershell
-Test-NetConnection -ComputerName <node1-ip> -Port 9871
-Test-NetConnection -ComputerName <node2-ip> -Port 9872
-```
-
-Для доступного узла ожидается `TcpTestSucceeded : True`. Проверяйте, что сам узел уже запущен и что порт соответствует его записи в `RAFT_PEERS`.
-
-Если частная сеть требует правила Windows Defender Firewall, команды ниже — только образцы для запуска **вами** в административном PowerShell на соответствующем узле. Правило ограничено профилем `Private`, TCP и локальной подсетью; вместо `<node-port>` укажите порт этого узла (`9870`, `9871` или `9872`). Я эти команды не запускал:
-
-```powershell
-Get-NetConnectionProfile
-New-NetFirewallRule -DisplayName 'Raft node TCP' -Direction Inbound -Action Allow -Protocol TCP -LocalPort <node-port> -Profile Private -RemoteAddress LocalSubnet
-```
-
-Не открывайте порты для профиля `Public` и не публикуйте их в интернете. Если `Get-NetConnectionProfile` показывает, что нужный адаптер не относится к профилю `Private`, правило выше к нему не применится. Меняйте профиль только если сеть доверенная и это разрешено владельцем сети.
-
-### Radmin VPN или похожая виртуальная LAN
-
-Вместо обычных LAN-адресов можно использовать VPN-адреса узлов, если виртуальная сеть соединяет все три компьютера. Получите адрес виртуального адаптера на каждом ноутбуке и используйте его и в `RAFT_PEERS`, и в локальном `RAFT_BIND_HOST`. Проверьте адреса командой `Test-NetConnection`.
-
-Windows может классифицировать VPN-адаптер как `Public`; тогда правило, ограниченное `Private`, не совпадёт с профилем этого адаптера. Проверьте профиль перед настройкой сети. Не создавайте широкое правило для `Public`.
-
-У виртуальной LAN задержка и её колебания могут быть выше и менее стабильными, чем в одной локальной сети. Если снимаете замеры, записывайте, что использовалась VPN, и фиксируйте наблюдаемую задержку/условия сети. Этот проект пока не внедряет управляемое добавление задержки, jitter или потери пакетов.
-
-## 7. Демонстрация отказа
-
-Для показа преподавателю сначала запустите все три узла и проверьте `status`, `put`, `get`. По логам узлов определите, кто сейчас лидер.
-
-1. **Остановить не-лидера:** нажмите `Ctrl+C` в окне follower. При двух оставшихся узлах большинство в кластере из трёх ещё возможно. Снова проверьте чтение и запись.
-2. **Показать смену лидера:** убедитесь, что работают все три узла, затем нажмите `Ctrl+C` в окне текущего лидера. Подождите выборов; затем повторите `status`, `put` и `get`. В короткий момент выборов запрос может завершиться тайм-аутом — повторите его после появления лидера.
-3. **Вернуть узел:** запустите остановленный узел снова с тем же ID и теми же `RAFT_PEERS`, `RAFT_BIND_HOST` и `RAFT_DATA_ROOT`. Для восстановления нужны прежние локальные данные этого узла.
-
-**Что проверено локально:** в `RaftClusterSmokeTest` предусмотрены запись/чтение/удаление, снимки и восстановление, остановка лидера с выборами нового, отказ подтверждать запись без большинства и возвращение узлов. README сообщает о прошлом локальном прогоне 9 тестов без ошибок. Этот тест создаёт несколько объектов `RaftNode` в одном Maven-процессе на одном компьютере; он не является проверкой трёх физических ноутбуков.
-
-**Что ещё требует стенда:** сама демонстрация через отдельные PowerShell-процессы и связь между тремя реальными ноутбуками не подтверждены этим тестом. Запишите фактический результат своего запуска отдельно.
-
-## 8. Частые проблемы
-
-- **`TcpTestSucceeded : False` или подключение не проходит.** Проверьте, что узел запущен, IP и порт совпадают с `RAFT_PEERS`, а Windows не блокирует TCP в частной сети. Проверьте каждый адрес с другого компьютера.
-- **Неправильный `RAFT_BIND_HOST`.** На каждом узле это IPv4-адрес его собственного сетевого адаптера. На node1 нельзя указывать адрес node0.
-- **Узлы не видят друг друга или не выбирают лидера.** Скопируйте одинаковый `RAFT_PEERS` на все машины и проверьте порядок `node0,node1,node2`, IP и порты. Узлу нужны все три адреса.
-- **Один каталог данных используется с двух ноутбуков.** Так делать нельзя. У каждого ноутбука должен быть свой локальный `RAFT_DATA_ROOT`. На одном компьютере разрешён общий корень для процессов node0/node1/node2: код добавляет подкаталоги по ID.
-- **Остались данные старого запуска.** При наличии каталога группы под корнем данных узел запускает восстановление сохранённой группы. Для отдельного нового опыта выберите новый `RAFT_DATA_ROOT`; не удаляйте журналы, если хотите сохранить старый опыт.
-- **Брандмауэр пропускает не тот профиль.** Сверьте профиль нужного адаптера через `Get-NetConnectionProfile`. Правило из инструкции предназначено только для `Private`; не открывайте порт для `Public`.
-- **Ноутбуки подключены к Wi-Fi, но не соединяются друг с другом.** В общественных или учебных сетях может быть включена изоляция клиентов Wi-Fi. Используйте сеть, где взаимные подключения разрешены, или согласованную виртуальную LAN.
-- **Клиент пишет про тайм-аут или отсутствие quorum.** Убедитесь, что запущено большинство (для трёх узлов — два или три), проверьте адреса peers и повторите запрос после выбора лидера.
-- **`start-node.ps1` просит переменные окружения.** Перед запуском задайте `RAFT_PEERS`, `RAFT_BIND_HOST` и `RAFT_DATA_ROOT` в том же PowerShell-окне.
-
-## 9. Основные файлы проекта
-
-- `src/main/java/org/example/Main.java` — разбирает ID `0`, `1` или `2`, запускает узел и закрывает его при остановке процесса.
-- `src/main/java/org/example/server/RaftConfig.java` — формирует три peer-адреса из `RAFT_PEERS`; без переменной использует loopback и порты `9870–9872`.
-- `src/main/java/org/example/server/RaftNode.java` — создаёт и запускает сервер Ratis, выбирает форматирование нового хранилища или восстановление существующего.
-- `src/main/java/org/example/statemachine/SimpleStateMachine.java` — выполняет команды `PUT`, `GET`, `DELETE` и сохраняет/загружает снимки.
-- `src/main/java/org/example/client/KeyValueClient.java` — клиентские команды `status`, `put`, `get`, `delete`.
-- `src/main/java/org/example/client/RaftClientFactory.java` — задаёт тайм-аут и ограниченные повторы клиента.
-- `src/main/java/org/example/client/ReplicaReadGuard.java` — экспериментальный read-your-writes по индексу записи с fallback через `sendReadOnly`; это не lease.
-- `src/main/java/org/example/client/ReadBenchmark.java` — старый небольшой benchmark двух путей чтения; его прежний ярлык `linearizable` неточен для текущей конфигурации `DEFAULT`.
-- `salc-replay.py` и `docs/SALC.md` — офлайн-оценка SALC по ранее сохранённым RTT, клиентским CSV и логам лидера; это не живое управление lease.
-- `src/test/java/MainTest.java` — проверяет разбор ID узла.
-- `src/test/java/org/example/server/RaftConfigTest.java` — проверяет список peer-адресов.
-- `src/test/java/org/example/TestClusterSafety.java` — пропускает кластерные тесты, если порты, peers или временный каталог не подходят.
-- `src/test/java/org/example/RaftClusterSmokeTest.java` — локальные сценарии key-value, отказа, quorum, снимков, восстановления и benchmark.
-- `start-node.ps1` — проверяет обязательные переменные и запускает один узел по ID.
-- `start-client.ps1` — запускает клиентские операции.
-- `pom.xml` — Maven-зависимости, включая Apache Ratis 3.3.1 и Java 21.
-- `docs/` — описания проекта, семантики чтений, алгоритма и сетевого запуска.
-- `results/` — сохранённые CSV-замеры; это отслеживаемые данные проекта, не временные файлы сборки.
-
-## 10. Командная работа с Git
-
-После законченного этапа сначала проверьте изменения, затем добавьте только нужные файлы:
-
-```powershell
-git status
-git add docs/RUN_GUIDE.md README.md
-git commit -m "Add student run guide"
-git push
-```
-
-Не добавляйте `data/`, `target/`, `.idea/` или `*.iml`: они исключены в `.gitignore`. Не добавляйте и не перезаписывайте CSV замеров случайно; `results/` сохраняется в репозитории намеренно.
-
-## Ещё не сделано
-
-- SALC-контроллер и автоматическое переключение настроек lease.
-- Выбираемые режимы B1 (ReadIndex/`LINEARIZABLE`, lease выключена), B2 и B3 (фиксированные короткая/длинная lease с `LINEARIZABLE`).
-- Новый benchmark с нагрузкой GET/PUT 90/10 и 50/50, повторными сериями и новыми CSV. Сейчас есть только старый `ReadBenchmark`.
-- Достоверный счётчик чтений, обслуженных локально под действующей lease, отдельно от чтений после ожидания quorum.
-- Управляемое внесение latency, jitter и потери пакетов, а также измерение времени восстановления лидера отдельным экспериментом.
-- Проверки stale reads по отдельным режимам B1–B3.
-- Проверка кластера и сравнительных замеров на трёх реальных ноутбуках. Конфигурация, PowerShell-скрипты и эта памятка подготовлены, но сами машины ещё нужно соединить и проверить.
-- Любые выводы о преимуществе SALC: пока он не реализован, таких результатов нет.
+The main source components are `RaftNode`, `SimpleStateMachine`, `KeyValueClient`, and `ReplicaReadGuard`. [SALC](SALC.md) explains the offline replay, and [read semantics](READ_SEMANTICS_NOTE.md) explains historical labels.

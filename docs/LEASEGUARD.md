@@ -1,51 +1,39 @@
-# ReplicaReadGuard: ограждённое чтение с реплики
+# ReplicaReadGuard and replica reads
 
-## Исследовательский вопрос
+## Research question
 
-Можно ли читать с реплики Raft, сохраняя read-your-writes, если клиент передаёт подтверждённый индекс последней своей записи?
+Can a Raft replica serve a client's reads while preserving read-your-writes when the client supplies the confirmed index of its latest write?
 
-Это проверяемая идея, связанная с темой LeaseGuard: клиентский bookmark ограждает чтение от слишком отставшей реплики.
+The client's index acts as a bookmark that prevents a replica which has fallen too far behind from answering successfully.
 
-## Алгоритм
+## Algorithm
 
-1. Клиент отправляет запись через `RaftClient.io().send(...)`.
-2. После успешного ответа клиент сохраняет возвращённый log index.
-3. Следующее чтение направляется выбранной реплике через `sendStaleRead(message, minIndex, peerId)`.
-4. Если реплика не зафиксировала журнал до `minIndex`, stale read не обслуживается как успешное чтение.
-5. `ReplicaReadGuard` переходит на Ratis `sendReadOnly(...)` с текущей серверной опцией `Read.Option.DEFAULT` и учитывает fallback. Это не подтверждает линейризуемость ReadIndex.
+1. The client writes through `RaftClient.io().send(...)`.
+2. After a successful reply, the client stores the returned log index.
+3. It directs the next read to a selected replica with `sendStaleRead(message, minIndex, peerId)`.
+4. A replica whose committed log has not reached `minIndex` cannot satisfy that read.
+5. `ReplicaReadGuard` falls back to Ratis `sendReadOnly(...)` and counts the fallback. With the server's `Read.Option.DEFAULT`, this does not establish ReadIndex linearizability.
 
-В [исходнике сервера Apache Ratis](https://apache.googlesource.com/ratis/%2B/e9c1a2db982b65aca367797ec6876d99c4baf637/ratis-server/src/main/java/org/apache/ratis/server/impl/RaftServerImpl.java) обработчик stale read сравнивает commit index сервера с `minIndex`. Вызов клиента и проверка также скомпилированы и проверены на зависимостях Ratis 3.3.1.
+The [Ratis server implementation](https://apache.googlesource.com/ratis/%2B/e9c1a2db982b65aca367797ec6876d99c4baf637/ratis-server/src/main/java/org/apache/ratis/server/impl/RaftServerImpl.java) compares the server commit index with `minIndex` for stale reads. The client call was compiled and tested with Ratis 3.3.1.
 
-## Гарантия и пределы
+## Guarantee and limits
 
-Успешный stale read с индексом `i` означает, что выбранная реплика достигла требуемого commit index `i`. Если `i` — индекс последней подтверждённой записи того же клиента, этот прототип обеспечивает read-your-writes.
+A successful stale read with index `i` means the chosen replica has reached commit index `i`. When `i` is the index of the same client's latest confirmed write, this provides read-your-writes for that client. Its bookmark says nothing about later writes by other clients.
 
-Bookmark одного клиента не сообщает ничего о более свежих записях других клиентов. Для ReadIndex linearizable чтения серверу нужно до создания задать `Read.Option.LINEARIZABLE`; текущая конфигурация оставляет `DEFAULT`.
+ReadIndex linearizable reads require `Read.Option.LINEARIZABLE` before server creation. The earlier standalone configuration used `DEFAULT`. The B1–B3 experiments explicitly configure `LINEARIZABLE`.
 
-Алгоритм не использует локальный TTL, модель часов, продление или отзыв аренды. Поэтому commit-index bookmark не называется временной распределённой lease. Научная новизна относительно публикаций этим проектом не заявляется.
+This bookmark has no lease duration, clock model, renewal, or revocation. The project does not claim research novelty over published work.
 
-## Проверки
+## Checks
 
-`RaftClusterSmokeTest` проверяет:
+`RaftClusterSmokeTest` covers three-node startup, `PUT`, `GET`, `DELETE`, guarded reads, fallback for an artificially unreachable index, snapshots and restart recovery, leader failover, rejection of writes without a majority, node return, and automatic snapshot and log purging after the 64-write threshold.
 
-- запуск трёх Ratis-узлов;
-- `PUT`, `GET` через `sendReadOnly(...)` при `Read.Option.DEFAULT`, и `DELETE`;
-- read-your-writes с выбранной реплики;
-- искусственно недостижимый индекс и переход на fallback через `sendReadOnly(...)` при `DEFAULT`;
-- снимок на каждой реплике и восстановление после перезапуска;
-- остановку лидера, выбор нового лидера и успешную запись после failover;
-- потерю большинства: единственный оставшийся узел не подтверждает запись;
-- возврат остановленных узлов и возобновление записи;
-- автоматические снимки после порога 64 записей, purge журнала и чтение последнего значения после compaction.
+`ReadBenchmark` saves per-request latency, mean, p50, p95, throughput, and fallback count. Five runs and their aggregate are stored in `results/`.
 
-`ReadBenchmark` сохраняет задержку каждого запроса, среднее время, p50, p95, throughput и число fallback. Пять повторных серий и их агрегат лежат в `results/`.
+## Further work
 
-## Следующие исследования
-
-- Повторить benchmark на нескольких компьютерах и с контролируемыми сетевыми задержками.
-- Проверить отстающую реплику во время активной серии записей, а не только искусственно завышенным индексом.
-- Если по требованиям курса нужна именно временная lease, отдельно определить модель часов, срок аренды, продление, отзыв и безопасное поведение при смене лидера, паузе процесса и рассинхронизации часов.
-- Подобрать пороги snapshot/purge и ограничение хранения snapshot-файлов для заданной длительной нагрузки.
-
-
+- Test a genuinely lagging replica during concurrent writes.
+- Repeat benchmarks across machines under controlled network delay.
+- If a timed lease is required, specify clocks, duration, renewal, revocation, leader change, process pauses, and clock skew.
+- Tune snapshot and purge thresholds and limit snapshot retention for longer workloads.
 
